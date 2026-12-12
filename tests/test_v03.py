@@ -252,3 +252,29 @@ def test_waxman_smits_reduces_to_archie_and_clay_lowers_sw():
     assert pp.waxman_smits_sw(20, 0.2, 0.05, 0.0, 4.0) == pytest.approx(pp.archie_sw(20, 0.2, 0.05), rel=1e-6)
     assert pp.waxman_smits_sw(20, 0.2, 0.05, 0.3, 4.0) < pp.archie_sw(20, 0.2, 0.05)
     assert pp.juhasz_b(90, 0.05) > pp.juhasz_b(25, 0.05) > 0
+
+
+def test_veh_influx_inverts_back_to_pressure_with_pd():
+    """Independent check: van Everdingen-Hurst influx (constant-pressure solution),
+    re-superposed with the constant-rate solution pD, returns the input pressures."""
+    k = 200
+    aq = dict(k=k, porosity=0.2, mu_w=0.55, ct=7e-6, re=9200, h=100)
+    U = r.aquifer_constant(0.2, 7e-6, 9200, 100)
+    t = np.linspace(0, 1095, 121)
+    p = 3000 - 100 * t / 365 - 40 * (t / 1095) ** 2
+    we = np.array(r.influx_van_everdingen_hurst(t.tolist(), p.tolist(), substeps=1, **aq)["We_rb"])
+    tD = np.array([r.dimensionless_time(x, k, 0.2, 0.55, 7e-6, 9200) for x in t])
+    qd = np.diff(we) / np.diff(tD)
+    dq = np.diff(np.concatenate([[0], qd]))
+    for n in (30, 60, 120):
+        dp = sum(dq[j] * r.dimensionless_pressure_infinite(tD[n] - tD[j]) for j in range(n)) / U
+        assert dp == pytest.approx(3000 - p[n], rel=0.005)
+
+
+def test_wd_matches_edwardson_polynomial():
+    def edwardson(t):
+        return (1.12838 * t**0.5 + 1.19328 * t + 0.269872 * t**1.5 + 0.00855294 * t**2) / (1 + 0.616599 * t**0.5 + 0.0413008 * t)
+
+    for td in (1e-6, 1e-3, 0.1, 1.0, 10.0, 100.0):
+        assert r.van_everdingen_hurst_wd(td) == pytest.approx(edwardson(td), rel=2e-3)
+    assert r.van_everdingen_hurst_wd(1000) == pytest.approx((-4.29881 + 2.02566 * 1000) / np.log(1000), rel=2e-3)

@@ -243,3 +243,53 @@ def test_surge_swab_static_pipe():
 def test_esp_rate_above_aof_reason():
     e = pr.esp_design(10000, 1500, 3.0, 6000, 7000, 150, 1.05, 2.992, 25, 0.25)
     assert not e["feasible"] and "open flow" in e["reason"]
+
+
+# ---------------------------------------------------------------- branches found by coverage in the final review
+def test_radius_of_curvature_exact_on_constant_build_arc():
+    import math as _m
+    md = [0, 1000] + [1000 + 10 * i for i in range(1, 301)]
+    inc = [0, 0] + [min(0.3 * i, 90) for i in range(1, 301)]
+    R = 18000 / _m.pi / 3
+    roc = d.survey_trajectory(md, inc, [45] * len(md), method="radius_of_curvature")
+    assert roc["tvd"][-1] - 1000 == pytest.approx(R, rel=1e-9)
+    assert roc["closure_ft"] == pytest.approx(R, rel=1e-9)
+    bt = d.survey_trajectory(md, inc, [45] * len(md), method="balanced_tangential")
+    assert bt["closure_ft"] == pytest.approx(R, rel=1e-4)  # small chords: nearly exact
+    # pure turn at constant inclination: radius of curvature is exact for the helix
+    turn = d.survey_trajectory([0, 100, 200], [30, 30, 30], [0, 10, 20], method="radius_of_curvature")
+    s30, dA = _m.sin(_m.radians(30)), _m.radians(20)
+    assert turn["north"][-1] == pytest.approx(s30 * 200 / dA * _m.sin(dA), rel=1e-9)
+    assert turn["east"][-1] == pytest.approx(s30 * 200 / dA * (1 - _m.cos(dA)), rel=1e-9)
+    mc = d.survey_trajectory([0, 100, 200], [30, 30, 30], [0, 10, 20])
+    assert mc["north"][-1] == pytest.approx(turn["north"][-1], rel=0.005)  # arc vs helix: close, not identical
+    with pytest.raises(ValueError):
+        d.survey_trajectory([0, 100], [0, 10], [0, 0], method="tangential")
+
+
+def test_eaton_resistivity_and_dexp_branches():
+    r = d.eaton_pore_pressure(10000, observed=0.8, normal=1.6, method="resistivity")
+    assert r["gradient_psi_ft"] == pytest.approx(1.0 - (1.0 - 0.465) * 0.5**1.2)
+    x = d.eaton_pore_pressure(10000, observed=1.2, normal=1.5, method="dexp", exponent=1.5)
+    assert x["gradient_psi_ft"] == pytest.approx(1.0 - (1.0 - 0.465) * 0.8**1.5)
+    with pytest.raises(ValueError):
+        d.eaton_pore_pressure(10000, 1, 1, method="density")
+
+
+def test_power_law_turbulent_branch():
+    out = d.power_law_pipe_loss(800, 3.826, 12, 0.6, 200, 1000)
+    assert out["regime"] == "turbulent" and out["dp_psi"] > 0
+    lam = d.power_law_pipe_loss(50, 3.826, 12, 0.6, 200, 1000)
+    assert lam["regime"] == "laminar"
+    ann = d.power_law_annulus_loss(900, 8.5, 6.5, 12, 0.6, 200, 1000)
+    assert ann["regime"] == "turbulent"
+    with pytest.raises(ValueError):
+        d.optimize_bit_hydraulics(4000, 400, 1500, 12, criterion="max_rop")
+
+
+def test_swof_let_and_invalid_model():
+    t = r.swof_table(0.2, 0.25, model="let", let_params={"Lw": 2.5, "Ew": 2.0, "Tw": 1.5}, n_rows=8)
+    assert t["krw"][0] == 0 and t["krw"][-1] == 1.0 and t["krow"][-1] == 0
+    assert all(b >= a for a, b in zip(t["krw"], t["krw"][1:]))
+    with pytest.raises(ValueError):
+        r.swof_table(0.2, 0.25, model="brooks")

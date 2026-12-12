@@ -209,3 +209,12 @@ def test_deviated_traverse_hb_close_to_bb(angle):
     if angle < 90:
         vert = pr.tubing_pressure_traverse(q_oil=1200, method="hagedorn_brown", **w)["pwf_psia"]
         assert hb < vert  # less hydrostatic head along an inclined path
+
+
+def test_negative_skin_uses_effective_wellbore_radius():
+    # late time: identical to the skin-zone form 0.5(ln tD + 0.80907) + S
+    assert wt.pwd_model(1e9, 0, -3) == pytest.approx(0.5 * (math.log(1e9) + 0.80907) - 3, rel=1e-4)
+    # early time stays positive and increasing
+    vals = [wt.pwd_model(t, 0, -3, m) for m in ("infinite", "closed_circle", "dual_porosity") for t in (0.05, 1.0)]
+    assert all(v > 0 for v in vals)
+    assert wt.pwd_model(1.0, 0, -3) > wt.pwd_model(0.05, 0, -3)

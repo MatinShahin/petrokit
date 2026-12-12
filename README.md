@@ -19,7 +19,7 @@
 - **Covers the whole lifecycle.** Eight modules, 226 functions: fluid properties and simulator PVT tables, material balance, aquifers and depletion forecasts, nodal analysis with two multiphase correlations, gas lift and ESP design, casing design (uniaxial and triaxial), torque and drag, hole cleaning, well-test model matching (homogeneous, closed, dual porosity), rate transient analysis, LAS interpretation, and well economics with NPV, IRR, payout and breakeven.
 - **Unit-safe.** Pass plain floats in oilfield units, or [pint](https://pint.readthedocs.io) quantities in any unit. Wrong dimensions raise an error instead of giving a silently wrong answer.
 - **Built for AI assistants.** `petrokit-mcp` serves every function as a Model Context Protocol tool, and a bundled Claude skill teaches the assistant how to use them. The assistant calls tested calculations instead of doing the arithmetic itself.
-- **Verifiable.** Every docstring states the equation, the reference and the unit of each argument. 226 tests check against published API casing ratings, van Everdingen-Hurst tables, exact geometric and analytical solutions, and round trips on synthetic well tests and logs.
+- **Verifiable.** Every docstring states the equation, the reference and the unit of each argument. 233 tests check against published API casing ratings, van Everdingen-Hurst tables, exact geometric and analytical solutions, and round trips on synthetic well tests and logs.
 
 ## Modules
 
@@ -134,7 +134,7 @@ Methods follow their original papers and the standard texts, including McCain, *
 
 ```bash
 pip install -e ".[dev]"
-pytest                                # 226 tests
+pytest                                # 233 tests
 python scripts/make_gifs.py           # animations
 python scripts/build_notebooks.py     # notebooks
 python scripts/gen_skill_index.py     # refresh skill and docs function index

@@ -5,7 +5,14 @@
 ### Added
 - **New module `petrokit.rta` (rate transient analysis):** cumulative production, material-balance time, Blasingame normalised rate with integral and integral-derivative, normalised pressure integral (NPI) with derivative, flowing material balance for undersaturated oil (OOIP and productivity index from flowing data), square-root-of-time linear-flow analysis for fractured wells (xf√k) and the linear-flow pressure solution.
 - **New module `petrokit.economics`:** discount factors (end- or mid-period), NPV, IRR, payout, profitability index; monthly well cash flow with working and net revenue interest, severance and ad valorem taxes, NGL, fixed/variable opex, water disposal, capex, abandonment, price and cost escalation and economic-limit truncation; monthly volumes from Arps declines; breakeven oil price; tornado sensitivity.
-- New notebook `07_rta_economics.ipynb`; 16 new MCP tools (226 total); 15 new tests (226 total).
+- New notebook `07_rta_economics.ipynb`; 16 new MCP tools (226 total).
+
+### Final review (randomised stress test, 40,000+ cases)
+- **Laplace inversion:** aquifer (WD, pD) and well-test models now use the fixed-Talbot method with overflow-safe Bessel ratios instead of Gaver-Stehfest. Stehfest returned NaN at very small dimensionless times (Bessel underflow) and could oscillate at extreme parameters. WD now matches Edwardson's polynomials to four digits from tD = 1e-6 to 1e3.
+- **Verification:** van Everdingen-Hurst influx converted back to pressure with the independent constant-rate solution reproduces the input within 0.1% (now a permanent test).
+- **Carter-Tracy:** accuracy statement corrected (error depends on the pressure-history shape, up to 15-25% low for accelerating decline); van Everdingen-Hurst recommended.
+- Negative skin in the well-test models uses the effective-wellbore-radius form (early-time pressures no longer go negative).
+- Tests for previously unexercised branches (radius-of-curvature and balanced-tangential surveys, Eaton resistivity/d-exponent, power-law turbulence, LET tables); line coverage 96%; 233 tests; 42,770-case randomised stress test with physical-bound checks passes with warnings treated as errors.
 
 ## 0.4.0 (2026-12-12)
 

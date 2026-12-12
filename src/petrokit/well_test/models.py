@@ -1,7 +1,7 @@
 """Analytical well-test models and automatic type-curve matching.
 
 - Infinite-acting radial flow with wellbore storage and skin (Agarwal, Al-Hussainy
-  & Ramey, 1970), inverted from Laplace space with Stehfest's algorithm.
+  & Ramey, 1970), inverted from Laplace space numerically (fixed Talbot).
 - Image-well superposition for a sealing fault.
 - Non-linear regression of k, skin and C to measured pressure data.
 
@@ -13,28 +13,20 @@ import math
 
 import numpy as np
 from scipy.optimize import least_squares
-from scipy.special import exp1, ive, kve
+import cmath
 
-from ..reservoir.aquifer import _V  # Stehfest weights (N = 12)
+from scipy.special import exp1
+
+from .._laplace import K_ratio, ive_full, kve_full, talbot
 
 
 def pwd_wbs_skin(tD: float, CD: float, skin: float) -> float:
     """Dimensionless wellbore pressure pwD(tD) with storage CD and skin
-    (infinite-acting radial flow), by Stehfest inversion of
+    (infinite-acting radial flow), by numerical (fixed-Talbot) inversion of
 
     p̄wD = [K0(√s) + S√s K1(√s)] / (s [√s K1(√s) + CD s (K0(√s) + S√s K1(√s))])
     """
-    if tD <= 0:
-        return 0.0
-    a = math.log(2.0) / tD
-    total = 0.0
-    for i, v in enumerate(_V):
-        s = (i + 1) * a
-        r = math.sqrt(s)
-        k0k1 = kve(0, r) / kve(1, r)
-        num = k0k1 + skin * r
-        total += v * num / (s * (r + CD * s * num))
-    return float(a * total)
+    return pwd_model(tD, CD, skin, "infinite")
 
 
 def wbs_skin_pressure(t: list[float], q: float, mu: float, Bo: float, k: float, h: float, porosity: float,
@@ -125,16 +117,16 @@ def _spd_reservoir(s, model, reD, omega, lam):
     """s · p̄D(s) of the reservoir alone (line source at the well radius, no skin, no storage)."""
     if model == "dual_porosity":
         f = (omega * (1 - omega) * s + lam) / ((1 - omega) * s + lam)
-        u = math.sqrt(s * f)
-        return kve(0, u) / (u * kve(1, u))
-    r = math.sqrt(s)
+        u = cmath.sqrt(s * f)
+        return K_ratio(0, 1, u) / u
+    r = cmath.sqrt(s)
     if model == "infinite":
-        return kve(0, r) / (r * kve(1, r))
+        return K_ratio(0, 1, r) / r
     if model == "closed_circle":
         a = reD * r
-        e = math.exp(2.0 * (r - a))
-        num = kve(1, a) * ive(0, r) * e + ive(1, a) * kve(0, r)
-        den = ive(1, a) * kve(1, r) - kve(1, a) * ive(1, r) * e
+        e = cmath.exp(2.0 * (r - a))
+        num = kve_full(1, a) * ive_full(0, r) * e + ive_full(1, a) * kve_full(0, r)
+        den = ive_full(1, a) * kve_full(1, r) - kve_full(1, a) * ive_full(1, r) * e
         return num / (r * den)
     raise ValueError("model must be 'infinite', 'closed_circle' or 'dual_porosity'")
 
@@ -142,7 +134,7 @@ def _spd_reservoir(s, model, reD, omega, lam):
 def pwd_model(tD: float, CD: float = 0.0, skin: float = 0.0, model: str = "infinite", reD: float = 1000.0,
               omega: float = 0.1, lam: float = 1e-6) -> float:
     """Dimensionless wellbore pressure for a vertical well with storage and skin
-    in one of three reservoir models (Stehfest inversion):
+    in one of three reservoir models (fixed-Talbot numerical inversion):
 
     - ``"infinite"``: homogeneous, infinite-acting.
     - ``"closed_circle"``: homogeneous, no-flow circular boundary at reD = re/rw.
@@ -151,16 +143,22 @@ def pwd_model(tD: float, CD: float = 0.0, skin: float = 0.0, model: str = "infin
 
     Storage and skin are added in Laplace space (van Everdingen-Hurst):
     p̄wD = (s p̄D + S) / (s [1 + CD s (s p̄D + S)])
+
+    Negative skin uses the effective-wellbore-radius form rwa = rw e^(-S)
+    (tD → tD e^(2S), CD → CD e^(2S), reD → reD e^(S), λ → λ e^(-2S), S → 0), which
+    gives the same late-time answer and keeps early-time pressures physical.
     """
     if tD <= 0:
         return 0.0
-    a = math.log(2.0) / tD
-    total = 0.0
-    for i, v in enumerate(_V):
-        s = (i + 1) * a
+    if skin < 0:
+        f = math.exp(2.0 * skin)
+        tD, CD, reD, lam, skin = tD * f, CD * f, reD * math.exp(skin), lam / f, 0.0
+
+    def F(s):
         spd = _spd_reservoir(s, model, reD, omega, lam) + skin
-        total += v * spd / (s * (1.0 + CD * s * spd))
-    return float(a * total)
+        return spd / (s * (1.0 + CD * s * spd))
+
+    return talbot(F, tD)
 
 
 def model_pressure(t: list[float], q: float, mu: float, Bo: float, k: float, h: float, porosity: float,

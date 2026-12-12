@@ -10,7 +10,9 @@ from __future__ import annotations
 import math
 
 import numpy as np
-from scipy.special import i0, i1, k0, k1
+import cmath
+
+from .._laplace import K_ratio, ive_full, kve_full, talbot
 
 
 def _refine_history(times, pressures, substeps):
@@ -24,35 +26,23 @@ def _refine_history(times, pressures, substeps):
     return tt, np.interp(tt, t, p), idx
 
 
-# ---------------------------------------------------------------- Stehfest inversion
-def _stehfest_v(N=12):
-    v = np.zeros(N)
-    for i in range(1, N + 1):
-        s = 0.0
-        for k in range((i + 1) // 2, min(i, N // 2) + 1):
-            s += (k ** (N / 2) * math.factorial(2 * k)) / (
-                math.factorial(N // 2 - k) * math.factorial(k) * math.factorial(k - 1)
-                * math.factorial(i - k) * math.factorial(2 * k - i))
-        v[i - 1] = (-1) ** (i + N // 2) * s
-    return v
-
-
-_V = _stehfest_v(12)
-
-
+# ---------------------------------------------------------------- Laplace-space solutions
 def _wd_laplace(s, reD):
-    r = math.sqrt(s)
+    """Laplace-space dimensionless cumulative influx (constant terminal pressure)."""
+    r = cmath.sqrt(s)
     if reD is None or not math.isfinite(reD):
-        return k1(r) / (s**1.5 * k0(r))
-    num = i1(reD * r) * k1(r) - k1(reD * r) * i1(r)
-    den = s**1.5 * (i0(r) * k1(reD * r) + k0(r) * i1(reD * r))
+        return K_ratio(1, 0, r) / (s**1.5)
+    a = reD * r
+    e = cmath.exp(2.0 * (r - a))
+    num = ive_full(1, a) * kve_full(1, r) - kve_full(1, a) * ive_full(1, r) * e
+    den = s**1.5 * (ive_full(0, r) * kve_full(1, a) * e + kve_full(0, r) * ive_full(1, a))
     return num / den
 
 
 def van_everdingen_hurst_wd(tD: float, reD: float | None = None) -> float:
     """Dimensionless cumulative influx WD(tD) for a radial aquifer
-    (constant-terminal-pressure solution), by Stehfest inversion of the
-    Laplace-space solution.
+    (constant-terminal-pressure solution), by numerical (fixed-Talbot)
+    inversion of the Laplace-space solution.
 
     Args:
         tD: dimensionless time.
@@ -62,9 +52,7 @@ def van_everdingen_hurst_wd(tD: float, reD: float | None = None) -> float:
         return 0.0
     if reD is not None and tD > 50 * reD**2:
         return (reD**2 - 1.0) / 2.0  # fully depleted finite aquifer
-    ln2 = math.log(2.0)
-    a = ln2 / tD
-    return float(a * sum(_V[i] * _wd_laplace((i + 1) * a, reD) for i in range(len(_V))))
+    return talbot(lambda s: _wd_laplace(s, reD), tD)
 
 
 def aquifer_constant(porosity: float, ct: float, re: float, h: float, theta_deg: float = 360.0) -> float:
@@ -173,17 +161,16 @@ def influx_schilthuis(times_days: list[float], pressures: list[float], C: float)
 
 # ---------------------------------------------------------------- Carter-Tracy
 def _pd_laplace(s):
-    r = math.sqrt(s)
-    return k0(r) / (s * r * k1(r))
+    r = cmath.sqrt(s)
+    return K_ratio(0, 1, r) / (s * r)
 
 
 def dimensionless_pressure_infinite(tD: float) -> float:
     """Constant-rate dimensionless pressure pD(tD) at the inner boundary of an
-    infinite radial aquifer (Stehfest inversion), used by Carter-Tracy."""
+    infinite radial aquifer (fixed-Talbot inversion), used by Carter-Tracy."""
     if tD <= 0:
         return 0.0
-    a = math.log(2.0) / tD
-    return float(a * sum(_V[i] * _pd_laplace((i + 1) * a) for i in range(len(_V))))
+    return talbot(_pd_laplace, tD)
 
 
 def influx_carter_tracy(times_days: list[float], pressures: list[float], k: float, porosity: float,
@@ -195,12 +182,15 @@ def influx_carter_tracy(times_days: list[float], pressures: list[float], k: floa
 
     We_n = We_{n-1} + (tD_n - tD_{n-1}) [U Δp_n - We_{n-1} pD'(tD_n)] / [pD(tD_n) - tD_{n-1} pD'(tD_n)]
 
-    Accuracy: the Carter-Tracy approximation is within about 3% of the exact
-    solution for a sudden pressure drop and typically 5-8% below it for a
-    steadily declining boundary pressure. Sub-stepping (default 10 per
-    interval) removes the much larger error of long time steps (+30% or more
-    at the first step with 6-month steps). Use
-    :func:`influx_van_everdingen_hurst` when accuracy matters.
+    Accuracy: Carter-Tracy assumes a constant influx rate within each step, so
+    its error depends on the shape of the pressure history and does not vanish
+    with smaller steps: about +4% for a sudden pressure drop, about -7% for a
+    linear decline, and 15-25% low when the decline accelerates late in the
+    history (checked against the exact van Everdingen-Hurst convolution).
+    Sub-stepping (default 10 per interval) removes the extra error of long
+    steps. :func:`influx_van_everdingen_hurst` is exact and, in petrokit, fast;
+    use it for history matching and keep Carter-Tracy for comparison with
+    simulators that use it.
 
     Args: as in :func:`influx_van_everdingen_hurst`; ``substeps`` splits each
     interval with linearly interpolated pressure (1 = classic form).
