@@ -1,0 +1,87 @@
+"""MCP server: exposes every petrokit function as a tool for AI assistants.
+
+Run it with ``petrokit-mcp`` (stdio transport) after
+``pip install "petrokit[mcp]"``, then add it to Claude Desktop, Claude Code
+or any MCP client. Tool names are ``<module>_<function>``, e.g.
+``pvt_z_factor`` or ``drilling_kill_mud_weight``; each tool's description is
+the function's docstring, with the units of every argument.
+
+Why: an LLM asked a petroleum engineering question can call tested,
+textbook-correct functions instead of doing the arithmetic in its head.
+"""
+from __future__ import annotations
+
+import functools
+import inspect
+import math
+
+from . import drilling, pvt, reservoir
+
+MODULES = {"pvt": pvt, "reservoir": reservoir, "drilling": drilling}
+
+
+def iter_functions():
+    """Yield ``(tool_name, function)`` for every public petrokit function."""
+    for prefix, mod in MODULES.items():
+        for name in sorted(mod.__all__):
+            fn = getattr(mod, name)
+            if inspect.isfunction(fn):
+                yield f"{prefix}_{name}", fn
+
+
+def _clean(value):
+    """Make results JSON-safe: numpy scalars/arrays -> Python, NaN -> None."""
+    try:
+        import numpy as np
+
+        if isinstance(value, np.ndarray):
+            return [_clean(v) for v in value.tolist()]
+        if isinstance(value, np.generic):
+            value = value.item()
+    except ImportError:  # pragma: no cover
+        pass
+    if isinstance(value, float) and not math.isfinite(value):
+        return None
+    if isinstance(value, dict):
+        return {k: _clean(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_clean(v) for v in value]
+    return value
+
+
+def _as_tool(fn):
+    @functools.wraps(fn)
+    def tool(*args, **kwargs):
+        return _clean(fn(*args, **kwargs))
+
+    tool.__signature__ = inspect.signature(fn)
+    return tool
+
+
+def build_server():
+    try:  # mcp >= 2
+        from mcp.server.mcpserver import MCPServer as Server
+    except ImportError:  # mcp 1.x
+        from mcp.server.fastmcp import FastMCP as Server
+
+    server = Server(
+        "petrokit",
+        instructions=(
+            "Petroleum engineering calculations (PVT, reservoir, drilling) from the "
+            "classic textbooks: McCain, Ahmed, Bourgoyne et al. All inputs and outputs are "
+            "oilfield units as stated in each tool description (psia, °F, ft, md, cp, "
+            "STB/d, ppg, gpm). Convert user values to these units before calling, and "
+            "report the method name with the result."
+        ),
+    )
+    for tool_name, fn in iter_functions():
+        server.add_tool(_as_tool(fn), name=tool_name, description=inspect.getdoc(fn))
+    return server
+
+
+def main():  # pragma: no cover - entry point
+    build_server().run()
+
+
+if __name__ == "__main__":  # pragma: no cover
+    main()
