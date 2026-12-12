@@ -1,0 +1,90 @@
+"""Nodal analysis at the bottom hole: intersect the inflow (IPR) with the
+outflow (VLP) to find the well's operating point (Guo, Lyons & Ghalambor,
+*Petroleum Production Engineering*, well deliverability chapter).
+"""
+from __future__ import annotations
+
+import math
+
+import numpy as np
+from scipy.optimize import brentq
+
+from ..reservoir.flow import composite_ipr
+from .multiphase import tubing_pressure_traverse
+
+
+def ipr_pwf(q: float, p_avg: float, J: float, pb: float | None = None) -> float:
+    """Flowing bottom-hole pressure for a rate on a composite IPR, psia.
+
+    Straight line above pb, Vogel below (pb = None or pb >= p_avg gives a
+    saturated Vogel well with qmax = J p̄ / 1.8).
+
+    Args:
+        q: oil rate, STB/d.
+        p_avg: average reservoir pressure, psia.
+        J: productivity index (above pb), STB/d/psi.
+        pb: bubble-point pressure, psia.
+    """
+    pb = p_avg if pb is None or pb >= p_avg else pb
+    qb = J * (p_avg - pb)
+    if q <= qb:
+        return p_avg - q / J
+    qv = (q - qb) / (J * pb / 1.8)  # 1 - 0.2 r - 0.8 r^2
+    if qv >= 1.0:
+        return 0.0
+    r = (-0.2 + math.sqrt(0.04 + 3.2 * (1.0 - qv))) / 1.6
+    return r * pb
+
+
+def nodal_analysis(p_avg: float, J: float, p_wh: float, gor: float, api: float, gamma_g: float,
+                   T_wh: float, T_bh: float, depth: float, d_in: float, pb: float | None = None,
+                   water_cut: float = 0.0, n_points: int = 25) -> dict:
+    """Operating point of an oil well from a composite IPR and a Beggs-Brill VLP.
+
+    Args:
+        p_avg: average reservoir pressure, psia.
+        J: productivity index, STB/d/psi.
+        p_wh: flowing wellhead pressure, psia.
+        gor: producing GOR, scf/STB.
+        api: oil gravity, °API.
+        gamma_g: gas specific gravity.
+        T_wh: wellhead temperature, °F.
+        T_bh: bottom-hole temperature, °F.
+        depth: depth to mid-perforations, ft.
+        d_in: tubing inside diameter, in.
+        pb: bubble-point pressure, psia (None = saturated).
+        water_cut: water fraction of liquid.
+        n_points: points on each curve.
+
+    Returns:
+        dict with ``q_op_STB_d``, ``pwf_op_psia`` (None if the well cannot
+        flow) and the curves ``q``, ``pwf_ipr``, ``pwf_vlp``.
+    """
+    pbe = p_avg if pb is None or pb >= p_avg else pb
+    aof = J * (p_avg - pbe) + J * pbe / 1.8
+    q = np.linspace(aof * 0.01, aof * 0.98, n_points)
+
+    def vlp(qq):
+        return tubing_pressure_traverse(p_wh, qq, gor, api, gamma_g, T_wh, T_bh, depth, d_in,
+                                        water_cut=water_cut, n_steps=30)["pwf_psia"]
+
+    ipr = np.array([ipr_pwf(x, p_avg, J, pb) for x in q])
+    out = np.array([vlp(x) for x in q])
+    diff = ipr - out
+    q_op = pwf_op = None
+    idx = np.where(np.diff(np.sign(diff)) < 0)[0]
+    if len(idx):
+        i = idx[-1]  # stable (right-hand) intersection
+        q_op = brentq(lambda x: ipr_pwf(x, p_avg, J, pb) - vlp(x), q[i], q[i + 1], xtol=0.5)
+        pwf_op = ipr_pwf(q_op, p_avg, J, pb)
+    return {"q_op_STB_d": q_op, "pwf_op_psia": pwf_op, "AOF_STB_d": aof, "q": q.tolist(),
+            "pwf_ipr": ipr.tolist(), "pwf_vlp": out.tolist()}
+
+
+def ipr_curve(p_avg: float, J: float, pb: float | None = None, n_points: int = 30) -> dict:
+    """Composite IPR curve, for plotting. Returns ``{"pwf": [...], "q": [...]}``."""
+    pbe = p_avg if pb is None or pb >= p_avg else pb
+    pwf = np.linspace(p_avg, 0.0, n_points)
+    return {"pwf": pwf.tolist(), "q": [composite_ipr(x, p_avg, pbe, J) if pbe < p_avg else
+                                      J * p_avg / 1.8 * (1 - 0.2 * x / p_avg - 0.8 * (x / p_avg) ** 2)
+                                      for x in pwf]}

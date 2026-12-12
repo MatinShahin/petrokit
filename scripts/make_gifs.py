@@ -17,7 +17,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from matplotlib.animation import FuncAnimation, PillowWriter
 
-from petrokit import drilling, reservoir
+from petrokit import drilling, petrophysics, production, reservoir
 
 OUT = pathlib.Path(__file__).resolve().parents[1] / "assets"
 OUT.mkdir(exist_ok=True)
@@ -188,7 +188,91 @@ def mud_window_gif():
     plt.close(fig)
 
 
+# ---------------------------------------------------------------- 4. nodal analysis (production)
+def nodal_gif():
+    J, pb, gor, api, gg = 2.2, 2600.0, 700.0, 35.0, 0.75
+    pressures = np.linspace(3600, 1900, 24)
+    well = dict(p_wh=250, gor=gor, api=api, gamma_g=gg, T_wh=110, T_bh=210, depth=8500, d_in=2.441,
+                water_cut=0.2)
+    q_vlp = np.linspace(80, 4200, 22)
+    vlp = [production.tubing_pressure_traverse(q_oil=q, n_steps=30, **well)["pwf_psia"] for q in q_vlp]
+
+    fig, ax = plt.subplots(figsize=(7.4, 4.8))
+    fig.subplots_adjust(left=0.12, right=0.96, bottom=0.12, top=0.88)
+    ax.set_title("Nodal analysis as the reservoir depletes: Vogel IPR vs Beggs-Brill VLP", color=INK)
+    ax.plot(q_vlp, vlp, color=BLUE, lw=2.4, label="VLP, 2-7/8\" tubing, 250 psi WHP")
+    (ipr_l,) = ax.plot([], [], color=ACCENT, lw=2.4, label="IPR (composite)")
+    (op,) = ax.plot([], [], "o", color=INK, ms=9, zorder=5)
+    trail_q, trail_p = [], []
+    (trail,) = ax.plot([], [], ":", color=MUTED, lw=1.2)
+    ax.set_xlim(0, 4200); ax.set_ylim(0, 3800)
+    ax.set_xlabel("oil rate, STB/d"); ax.set_ylabel("bottom-hole flowing pressure, psia")
+    ax.grid(True, color="#e4e7eb", lw=0.8)
+    ax.legend(frameon=False, loc="upper right")
+    label = ax.text(0.03, 0.06, "", transform=ax.transAxes, color=INK)
+
+    def frame(i):
+        pr_ = pressures[i]
+        pbe = min(pb, pr_)
+        aof = J * (pr_ - pbe) + J * pbe / 1.8
+        qs = np.linspace(0, aof * 0.999, 60)
+        ipr_l.set_data(qs, [production.ipr_pwf(q, pr_, J, pb) for q in qs])
+        vlp_i = np.interp(qs, q_vlp, vlp)
+        diff = np.array([production.ipr_pwf(q, pr_, J, pb) for q in qs]) - vlp_i
+        idx = np.where(np.diff(np.sign(diff)) < 0)[0]
+        if len(idx):
+            j = idx[-1]
+            f = diff[j] / (diff[j] - diff[j + 1])
+            q_op = qs[j] + f * (qs[j + 1] - qs[j])
+            p_op = production.ipr_pwf(q_op, pr_, J, pb)
+            op.set_data([q_op], [p_op]); trail_q.append(q_op); trail_p.append(p_op)
+            trail.set_data(trail_q, trail_p)
+            label.set_text(f"reservoir pressure {pr_:5.0f} psia\noperating point {q_op:5.0f} STB/d at {p_op:5.0f} psia")
+        else:
+            op.set_data([], [])
+            label.set_text(f"reservoir pressure {pr_:5.0f} psia\nno intersection: well cannot flow, needs artificial lift")
+        return ipr_l, op, trail, label
+
+    save(FuncAnimation(fig, frame, frames=len(pressures), blit=False), "nodal.gif", fps=4)
+    plt.close(fig)
+
+
+# ---------------------------------------------------------------- 5. log quick-look (petrophysics), static
+def quicklook_png():
+    las = petrophysics.read_las(str(OUT.parent / "examples" / "data" / "synthetic_well.las"))
+    c = las["curves"]
+    r = petrophysics.quicklook(c["DEPT"], c["GR"], c["RT"], c["RHOB"], c["NPHI"], rw=0.05)
+    z = np.asarray(r["depth"], float)
+    fig, axs = plt.subplots(1, 5, figsize=(10, 6.2), sharey=True)
+    fig.subplots_adjust(left=0.08, right=0.98, bottom=0.1, top=0.86, wspace=0.08)
+    fig.suptitle("Quick-look interpretation of a LAS file with petrokit.petrophysics", color=INK, fontweight="bold")
+    axs[0].plot(c["GR"], z, color=GREEN, lw=0.8); axs[0].set_xlabel("GR, API"); axs[0].set_xlim(0, 150)
+    axs[1].semilogx(c["RT"], z, color=INK, lw=0.8); axs[1].set_xlabel("RT, ohm·m"); axs[1].set_xlim(0.2, 200)
+    axs[2].plot(c["RHOB"], z, color=ACCENT, lw=0.8); axs[2].set_xlim(1.95, 2.95); axs[2].set_xlabel("RHOB, g/cc")
+    t2 = axs[2].twiny(); t2.plot(c["NPHI"], z, color=BLUE, lw=0.8, ls="--"); t2.set_xlim(0.45, -0.15)
+    t2.set_xlabel("NPHI", color=BLUE)
+    phie = np.nan_to_num(np.asarray(r["phie"], float)); sw = np.nan_to_num(np.asarray(r["sw"], float))
+    vsh = np.nan_to_num(np.asarray(r["vsh"], float))
+    axs[3].fill_betweenx(z, 0, vsh, color="#a6a6a6", label="Vsh")
+    axs[3].fill_betweenx(z, 1 - phie, 1, color=BLUE, alpha=0.5, label="φe")
+    axs[3].set_xlim(0, 1); axs[3].set_xlabel("volume fraction"); axs[3].legend(frameon=True, fontsize=8, loc="upper left")
+    axs[4].plot(sw, z, color=BLUE, lw=0.9); axs[4].set_xlim(0, 1); axs[4].set_xlabel("Sw")
+    pay = np.asarray(r["net_pay"])
+    axs[4].fill_betweenx(z, 0, 1, where=pay, color=ACCENT, alpha=0.25, label="net pay")
+    axs[4].legend(frameon=False, fontsize=8, loc="lower right")
+    for a in axs:
+        a.grid(True, color="#e4e7eb", lw=0.6)
+    axs[0].invert_yaxis(); axs[0].set_ylabel("depth, ft")
+    s = r["summary"]
+    axs[4].set_title(f"net pay {s['net_pay_ft']:.0f} ft\nφ {s['phi_avg_pay']:.2f}  Sw {s['sw_avg_pay']:.2f}", fontsize=9)
+    fig.savefig(OUT / "quicklook.png", dpi=90)
+    plt.close(fig)
+    print("wrote", OUT / "quicklook.png")
+
+
 if __name__ == "__main__":
+    nodal_gif()
+    quicklook_png()
     drawdown_gif()
     buckley_leverett_gif()
     mud_window_gif()

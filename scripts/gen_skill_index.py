@@ -12,8 +12,9 @@ import re
 from petrokit.mcp_server import MODULES
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
-TITLES = {"pvt": "PVT (McCain; Ahmed)", "reservoir": "Reservoir (Ahmed)",
-          "drilling": "Drilling (Bourgoyne et al.)"}
+TITLES = {"pvt": "PVT", "reservoir": "Reservoir engineering", "production": "Production engineering",
+          "drilling": "Drilling engineering", "well_test": "Pressure-transient analysis",
+          "petrophysics": "Petrophysics and well logs"}
 
 
 def index_markdown() -> str:

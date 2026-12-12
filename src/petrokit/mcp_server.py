@@ -15,9 +15,10 @@ import functools
 import inspect
 import math
 
-from . import drilling, pvt, reservoir
+from . import drilling, petrophysics, production, pvt, reservoir, well_test
 
-MODULES = {"pvt": pvt, "reservoir": reservoir, "drilling": drilling}
+MODULES = {"pvt": pvt, "reservoir": reservoir, "production": production, "drilling": drilling,
+           "well_test": well_test, "petrophysics": petrophysics}
 
 
 def iter_functions():
@@ -67,10 +68,12 @@ def build_server():
     server = Server(
         "petrokit",
         instructions=(
-            "Petroleum engineering calculations (PVT, reservoir, drilling) from the "
-            "classic textbooks: McCain, Ahmed, Bourgoyne et al. All inputs and outputs are "
-            "oilfield units as stated in each tool description (psia, °F, ft, md, cp, "
-            "STB/d, ppg, gpm). Convert user values to these units before calling, and "
+            "Petroleum engineering calculations: PVT, reservoir (material balance, aquifers, "
+            "inflow), production (Beggs-Brill VLP, nodal analysis, chokes, decline curves, gas "
+            "wells), drilling (hydraulics, casing, directional, well control), well testing "
+            "(Horner, derivative) and petrophysics (Vsh, porosity, Sw, LAS quick-look). All "
+            "inputs and outputs are oilfield units as stated in each tool description (psia, °F, "
+            "ft, md, cp, STB/d, ppg, gpm). Convert user values to these units before calling, and "
             "report the method name with the result."
         ),
     )

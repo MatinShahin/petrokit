@@ -97,3 +97,29 @@ def test_buckley_leverett_front_position():
     w = r.welge_tangent(0.5, 2.0, 0.2, 0.2)
     prof = r.buckley_leverett_profile(w["PVi_bt"], 0.5, 2.0, 0.2, 0.2)
     assert prof["front_xD"] == pytest.approx(1.0, rel=1e-3)  # front reaches the producer at breakthrough
+
+
+# ---------------------------------------------------------------- v0.2: aquifers
+@pytest.mark.parametrize("tD,table", [(0.1, 0.404), (1.0, 1.571), (10.0, 7.411), (100.0, 43.01)])
+def test_veh_infinite_matches_published_table(tD, table):
+    assert r.van_everdingen_hurst_wd(tD) == pytest.approx(table, rel=0.005)
+
+
+def test_veh_finite_aquifer_limit():
+    assert r.van_everdingen_hurst_wd(1e4, reD=5) == pytest.approx(12.0, rel=1e-3)
+    # finite aquifer gives less influx than infinite at late time
+    assert r.van_everdingen_hurst_wd(30, reD=3) < r.van_everdingen_hurst_wd(30)
+
+
+def test_influx_models_positive_and_increasing():
+    t = [0, 182.5, 365, 547.5, 730]
+    p = [3000, 2950, 2880, 2820, 2760]
+    veh = r.influx_van_everdingen_hurst(t, p, k=200, porosity=0.2, mu_w=0.55, ct=7e-6, re=9200, h=100,
+                                        theta_deg=140)
+    fet = r.influx_fetkovich(t, p, k=200, porosity=0.2, mu_w=0.55, ct=7e-6, re=9200, ra=46000, h=100,
+                             theta_deg=140)
+    sch = r.influx_schilthuis(t, p, C=10)
+    for res in (veh, fet, sch):
+        we = res["We_rb"]
+        assert we[0] == 0 and all(b > a for a, b in zip(we, we[1:]))
+    assert fet["We_rb"][-1] < fet["Wei_rb"]

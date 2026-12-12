@@ -1,4 +1,12 @@
 """Reservoir engineering (Ahmed, *Reservoir Engineering Handbook*)."""
+from .aquifer import (
+    aquifer_constant,
+    dimensionless_time,
+    influx_fetkovich,
+    influx_schilthuis,
+    influx_van_everdingen_hurst,
+    van_everdingen_hurst_wd,
+)
 from .displacement import buckley_leverett_profile, corey_relperm, fractional_flow, welge_tangent
 from .flow import (
     composite_ipr,

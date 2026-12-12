@@ -85,3 +85,69 @@ def test_fracture_gradient_bounds():
     assert hw["min_psi_ft"] < hw["max_psi_ft"] < 1.0
     e = d.fracture_gradient_eaton(0.465, 0.25)
     assert e["gradient_psi_ft"] == pytest.approx(hw["min_psi_ft"])  # ν = 0.25 ↔ 1/3 ratio
+
+
+# ---------------------------------------------------------------- v0.2: casing, surveys, rheology
+@pytest.mark.parametrize("od,wall,grade,collapse,burst", [
+    (9.625, 0.472, "N80", 4750, 6870),   # 9-5/8" 47 lb/ft
+    (7.0, 0.362, "N80", 5410, 7240),     # 7" 26 lb/ft
+    (13.375, 0.380, "J55", 1130, 2730),  # 13-3/8" 54.5 lb/ft
+    (9.625, 0.545, "P110", 7950, 10900), # 9-5/8" 53.5 lb/ft
+])
+def test_casing_ratings_match_api_tables(od, wall, grade, collapse, burst):
+    assert d.collapse_rating(od, wall, grade)["collapse_psi"] == pytest.approx(collapse, abs=10)
+    assert d.burst_rating(od, wall, grade) == pytest.approx(burst, abs=10)
+
+
+def test_collapse_regimes_progress_with_d_over_t():
+    regimes = [d.collapse_rating(9.625, w, "N80")["regime"] for w in (1.2, 0.5, 0.35, 0.2)]
+    assert regimes == ["yield", "plastic", "transition", "elastic"]
+
+
+def test_minimum_curvature_constant_build_arc():
+    import math
+    md = [0, 1000] + [1000 + 10 * i for i in range(1, 301)]
+    inc = [0, 0] + [min(0.3 * i, 90) for i in range(1, 301)]
+    t = d.survey_trajectory(md, inc, [45] * len(md))
+    R = 18000 / math.pi / 3  # 3°/100 ft
+    assert t["tvd"][-1] - 1000 == pytest.approx(R, rel=1e-9)
+    assert t["closure_ft"] == pytest.approx(R, rel=1e-9)
+    assert t["closure_azimuth_deg"] == pytest.approx(45)
+    assert max(t["dls_deg_100ft"]) == pytest.approx(3.0)
+
+
+def test_build_hold_hits_target():
+    import math
+    p = d.build_hold_profile(2000, 2.0, 10000, 3000)
+    th = math.radians(p["hold_inclination_deg"])
+    hold = p["total_md_ft"] - p["eob_md_ft"]
+    assert p["eob_departure_ft"] + hold * math.sin(th) == pytest.approx(3000, rel=1e-6)
+
+
+def test_power_law_reduces_to_newtonian():
+    pl = d.power_law_pipe_loss(50, 4.276, 9.0, 1.0, 30.0, 1000)
+    nw = d.newtonian_pipe_loss(50, 4.276, 9.0, 30.0, 1000)
+    assert pl["dp_psi"] == pytest.approx(nw["dp_psi"], rel=0.005)
+
+
+def test_fann_rheology():
+    f = d.fann_rheology(60, 40)
+    assert f["PV_cp"] == 20 and f["YP_lbf_100ft2"] == 20
+    assert f["n"] == pytest.approx(3.32 * math.log10(1.5))
+
+
+def test_bit_optimisation_criteria():
+    hhp = d.optimize_bit_hydraulics(4000, 400, 1500, 12, criterion="hhp")
+    imp = d.optimize_bit_hydraulics(4000, 400, 1500, 12, criterion="impact")
+    assert hhp["dp_parasitic_psi"] == pytest.approx(4000 / 2.75)
+    assert imp["dp_parasitic_psi"] == pytest.approx(8000 / 3.75)
+    assert imp["q_opt_gpm"] > hhp["q_opt_gpm"]
+
+
+def test_cement_volume_components():
+    v = d.cement_volume(12.25, 9.625, 8.681, 1000, shoe_track_ft=0, excess=0)
+    assert v["total_bbl"] == pytest.approx((12.25**2 - 9.625**2) / 1029.4 * 1000)
+
+
+def test_cost_per_foot():
+    assert d.cost_per_foot(20000, 1000, 50, 5, 10, 1000) == pytest.approx(85.0)

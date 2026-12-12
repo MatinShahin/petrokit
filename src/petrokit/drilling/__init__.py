@@ -1,4 +1,15 @@
 """Drilling engineering (Bourgoyne et al., *Applied Drilling Engineering*)."""
+from .casing import (
+    GRADE_YIELD_PSI,
+    biaxial_collapse_factor,
+    body_yield_strength,
+    burst_rating,
+    casing_design_check,
+    collapse_rating,
+)
+from .directional import build_hold_profile, survey_trajectory
+from .operations import cement_volume, cost_per_foot, displacement_volume, trip_time_estimate
+from .rheology import fann_rheology, optimize_bit_hydraulics, power_law_annulus_loss, power_law_pipe_loss
 from .hydraulics import (
     annular_velocity,
     bingham_annulus_loss,

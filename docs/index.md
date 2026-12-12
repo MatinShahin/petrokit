@@ -1,8 +1,8 @@
 # petrokit
 
-Petroleum engineering calculations from the classic textbooks (McCain, Ahmed, Bourgoyne et al.), as a tested Python library, an MCP server and a Claude skill.
+An engineering toolkit for the whole well lifecycle (PVT, reservoir, production, drilling, well testing and petrophysics), unit-safe, tested and ready for AI assistants through MCP.
 
-![drawdown](https://raw.githubusercontent.com/matinshahin/petrokit/main/assets/drawdown.gif)
+![drawdown](https://raw.githubusercontent.com/matinshahin/petrokit/main/assets/nodal.gif)
 
 ```bash
 pip install git+https://github.com/matinshahin/petrokit

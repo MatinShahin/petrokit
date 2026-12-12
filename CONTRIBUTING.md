@@ -2,7 +2,8 @@
 
 Thanks for helping. A new method is welcome if it comes with:
 
-1. **A function** in the right module (`pvt`, `reservoir`, `drilling`) that
+1. **A function** in the right module (`pvt`, `reservoir`, `production`, `drilling`,
+   `well_test`, `petrophysics`) that
    - takes oilfield units as floats,
    - uses `@field_units(...)` for its dimensional arguments so pint quantities work,
    - returns a float, or a dict of floats with the unit in each key name (`"dp_psi"`),

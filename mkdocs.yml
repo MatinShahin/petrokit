@@ -1,5 +1,5 @@
 site_name: petrokit
-site_description: Petroleum engineering calculations from the classic textbooks
+site_description: Petroleum engineering toolkit - PVT, reservoir, production, drilling, well testing, petrophysics
 site_author: Matin Shahin
 repo_url: https://github.com/matinshahin/petrokit
 theme:
@@ -26,8 +26,12 @@ nav:
   - Home: index.md
   - Units: units.md
   - API:
-      - PVT (McCain): api/pvt.md
-      - Reservoir (Ahmed): api/reservoir.md
-      - Drilling (Bourgoyne): api/drilling.md
+      - PVT: api/pvt.md
+      - Reservoir: api/reservoir.md
+      - Production: api/production.md
+      - Drilling: api/drilling.md
+      - Well testing: api/well_test.md
+      - Petrophysics: api/petrophysics.md
   - Function index: functions.md
   - AI assistants (MCP and skill): ai.md
+  - References: references.md

@@ -2,126 +2,129 @@
 
 # petrokit
 
-**Petroleum engineering calculations from the classic textbooks, as a tested Python library, an MCP server and a Claude skill.**
+**An engineering toolkit for the whole well lifecycle: PVT, reservoir, production, drilling, well testing and petrophysics. Unit-safe, tested, and ready for AI assistants through MCP.**
 
 [![tests](https://github.com/matinshahin/petrokit/actions/workflows/tests.yml/badge.svg)](https://github.com/matinshahin/petrokit/actions/workflows/tests.yml)
 [![docs](https://github.com/matinshahin/petrokit/actions/workflows/docs.yml/badge.svg)](https://matinshahin.github.io/petrokit)
 ![python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![license](https://img.shields.io/badge/license-MIT-green)
+![MCP](https://img.shields.io/badge/MCP-145%20tools-orange)
 
-<img src="assets/drawdown.gif" width="820" alt="Pressure drawdown around a producing well, computed with petrokit">
+<img src="assets/nodal.gif" width="760" alt="Nodal analysis as the reservoir depletes, computed with petrokit">
 
 </div>
 
-petrokit turns the methods of three standard petroleum engineering textbooks into small, documented, unit-aware functions:
+## Why petrokit
 
-| Book | Module | Topics covered so far |
-|---|---|---|
-| W. D. McCain Jr., *The Properties of Petroleum Fluids* | `petrokit.pvt` | pseudo-criticals (Sutton, Standing), Wichert-Aziz sour-gas correction, z-factor (Dranchuk-Abou-Kassem, Hall-Yarborough), Bg, gas density, viscosity (Lee-Gonzalez-Eakin), cg; bubble point, Rs, Bo (Standing, Vasquez-Beggs), undersaturated Bo and co, oil viscosity (Beggs-Robinson, Vasquez-Beggs), oil density; water Bw and brine density |
-| T. Ahmed, *Reservoir Engineering Handbook* | `petrokit.reservoir` | OOIP and OGIP, steady and pseudo-steady radial flow, skin, productivity index, Vogel and composite IPR, line-source (Ei) transient pressure, semilog approximation, radius of investigation, Havlena-Odeh material balance, drive indices, p/z plot, Corey relative permeability, fractional flow, Welge tangent, Buckley-Leverett profile |
-| A. T. Bourgoyne Jr. et al., *Applied Drilling Engineering* | `petrokit.drilling` | hydrostatic pressure, equivalent mud weight, buoyancy, barite weight-up, kick density, formation pressure, kill mud weight, Newtonian and Bingham-plastic pipe/annulus losses, ECD, bit hydraulics (Δp, HHP, HSI, jet impact force), nozzle sizing, d-exponent, Eaton pore pressure, Hubbert-Willis, Eaton and Matthews-Kelly fracture gradient |
+- **Covers the whole lifecycle.** Six modules, 145 functions, from fluid properties to a casing check, a Horner analysis or a LAS quick-look.
+- **Unit-safe.** Pass plain floats in oilfield units, or [pint](https://pint.readthedocs.io) quantities in any unit. Wrong dimensions raise an error instead of giving a silently wrong answer.
+- **Built for AI assistants.** `petrokit-mcp` serves every function as a Model Context Protocol tool, and a bundled Claude skill teaches the assistant how to use them. The assistant calls tested calculations instead of doing the arithmetic itself.
+- **Verifiable.** Every docstring states the equation, the reference and the unit of each argument. Tests check against published API casing ratings, van Everdingen-Hurst tables, exact geometric and analytical solutions, and round trips on synthetic well tests and logs.
 
-Every function states its equation and the unit of each argument in its docstring, and is covered by tests.
+## Modules
+
+| Module | What it does |
+|---|---|
+| `petrokit.pvt` | Pseudo-criticals (Sutton, Standing), Wichert-Aziz, z-factor (DAK, Hall-Yarborough), Bg, gas density, viscosity (LGE), cg; bubble point, Rs, Bo (Standing, Vasquez-Beggs), undersaturated Bo and co, oil viscosity (Beggs-Robinson, Vasquez-Beggs), oil density; McCain water Bw, brine density |
+| `petrokit.reservoir` | OOIP/OGIP, steady and pseudo-steady radial flow, skin, PI, Vogel and composite IPR, Ei transient pressure, radius of investigation, Havlena-Odeh material balance, drive indices, p/z, **aquifer influx** (van Everdingen-Hurst infinite and finite, Fetkovich, Schilthuis), Corey relative permeability, fractional flow, Welge, Buckley-Leverett |
+| `petrokit.production` | **Beggs-Brill** multiphase gradient and flow pattern, tubing pressure traverse (VLP) with black-oil PVT, **nodal analysis**, choke correlations (Gilbert, Ros, Baxendell, Achong), Turner and Coleman liquid loading, **Arps decline** (rate, cumulative, EUR, fitting), gas-well deliverability (back-pressure, LIT, pseudo-steady state with non-Darcy flow) |
+| `petrokit.drilling` | Hydrostatics, barite weight-up, kick analysis and kill mud, Bingham and **power-law** hydraulics, Fann rheology, ECD, bit hydraulics, **nozzle and flow-rate optimisation**, **API 5C3 casing** collapse, burst and tension with design check, **directional surveys** (minimum curvature, balanced tangential, radius of curvature), build-and-hold design, cement volumes, cost per foot, d-exponent, Eaton pore pressure, fracture gradient |
+| `petrokit.well_test` | Semilog drawdown, **Horner** and MDH buildup with automatic radial-flow window, **Bourdet derivative**, wellbore storage, variable-rate superposition, Agarwal equivalent time, real-gas pseudo-pressure |
+| `petrokit.petrophysics` | **LAS reader**, shale volume (linear, Larionov, Clavier, Steiber), density, sonic and neutron-density porosity, Archie, **Simandoux** and **Indonesia** Sw, Rwa, Rw from SP, Arps temperature correction, Timur and Coates permeability, **quick-look with cutoffs and net-pay summary** |
 
 ## Install
 
 ```bash
-pip install git+https://github.com/matinshahin/petrokit            # library
+pip install git+https://github.com/matinshahin/petrokit                   # library
 pip install "petrokit[mcp] @ git+https://github.com/matinshahin/petrokit"   # + MCP server
 ```
 
 ## Quick start
 
 ```python
-from petrokit import pvt, reservoir, drilling, Q_
+from petrokit import pvt, reservoir, production, drilling, well_test, petrophysics, Q_
 
-# Gas z-factor and properties at 2,500 psia, 190 °F, 0.70 gravity, 8% H2S
-pvt.gas_properties(p=2500, T=190, gamma_g=0.70, y_h2s=0.08)
-
-# Black oil above or below the bubble point
+# Fluids
 pvt.oil_properties(p=2000, T=210, api=35, gamma_g=0.75, Rsb=650)
-# {'state': 'saturated', 'pb_psia': 2806, 'Rs_scf_STB': 434, 'Bo_rb_STB': 1.27, ...}
 
-# Vogel IPR from one test
-qmax = reservoir.vogel_qmax(q_test=900, pwf_test=1600, p_avg=2800)
+# Where will this well produce?
+production.nodal_analysis(p_avg=3400, J=2.2, pb=2600, p_wh=250, gor=700, api=35, gamma_g=0.75,
+                          T_wh=110, T_bh=210, depth=8500, d_in=2.441, water_cut=0.25)
+# {'q_op_STB_d': 1759, 'pwf_op_psia': 2601, ...}
 
-# Kill mud weight after a kick
-drilling.kill_mud_weight(rho_mud=11.0, sidpp=420, depth=11200)   # 11.72 ppg
+# Is 9-5/8" 47# N-80 strong enough?
+drilling.casing_design_check(9.625, 0.472, "N80", collapse_load_psi=3900,
+                             burst_load_psi=5600, tension_load_lbf=480000)
+
+# Interpret a buildup (dt, pws: shut-in times in hours and pressures in psia)
+well_test.horner_analysis(dt, pws, tp=500, pwf_shutin=3720, q=600, mu=0.8, Bo=1.25,
+                          h=40, porosity=0.16, ct=12e-6, rw=0.35)
+
+# Net pay from a LAS file
+las = petrophysics.read_las("well.las")
+c = las["curves"]
+petrophysics.quicklook(c["DEPT"], c["GR"], c["RT"], c["RHOB"], c["NPHI"], rw=0.05)["summary"]
+
+# Any units in, oilfield units out
+drilling.hydrostatic_pressure(Q_(1.44, "g/cm**3"), Q_(3000, "m"))   # 6150.6 psi
 ```
 
-### Units
+## Gallery
 
-Functions take **oilfield units** (psia, °F, ft, md, cp, STB/d, ppg, gpm, ...) as plain floats. Pass a [pint](https://pint.readthedocs.io) quantity instead and it is converted for you; a wrong dimension raises an error instead of giving a silently wrong answer:
+Every picture is computed with petrokit (`python scripts/make_gifs.py`).
 
-```python
-drilling.hydrostatic_pressure(Q_(1.44, "g/cm**3"), Q_(3000, "m"))   # -> 6150.6 psi
-pvt.z_factor(Q_(17.2, "MPa"), Q_(88, "degC"), 0.70)                # -> 0.870
-```
-
-## Animations
-
-Every animation is computed with petrokit itself (`python scripts/make_gifs.py`).
-
-| Waterflood front (Ahmed) | Drilling window (Bourgoyne) |
+| Pressure drawdown (well test) | Waterflood front (reservoir) |
 |---|---|
-| <img src="assets/buckley_leverett.gif" width="420"> | <img src="assets/mud_window.gif" width="300"> |
+| <img src="assets/drawdown.gif" width="420"> | <img src="assets/buckley_leverett.gif" width="420"> |
+| **LAS quick-look (petrophysics)** | **Drilling window (drilling)** |
+| <img src="assets/quicklook.png" width="420"> | <img src="assets/mud_window.gif" width="300"> |
 
-## Worked examples
+## Notebooks
 
-One notebook per book in [`examples/`](examples), using our own input data:
-
-- [`01_pvt_mccain.ipynb`](examples/01_pvt_mccain.ipynb)
-- [`02_reservoir_ahmed.ipynb`](examples/02_reservoir_ahmed.ipynb)
-- [`03_drilling_bourgoyne.ipynb`](examples/03_drilling_bourgoyne.ipynb)
+[`examples/`](examples) has one executed notebook per discipline: [PVT](examples/01_pvt.ipynb), [reservoir](examples/02_reservoir.ipynb), [production](examples/03_production.ipynb), [drilling](examples/04_drilling.ipynb), [well testing](examples/05_well_test.ipynb) and [petrophysics](examples/06_petrophysics.ipynb).
 
 ## Use it from an AI assistant
 
 ### MCP server
 
-`petrokit-mcp` exposes all 74 functions as [Model Context Protocol](https://modelcontextprotocol.io) tools (`pvt_z_factor`, `reservoir_vogel_ipr`, `drilling_kill_mud_weight`, ...). An LLM can then call tested calculations instead of doing the arithmetic in its head.
+```bash
+claude mcp add petrokit -- petrokit-mcp            # Claude Code
+```
 
 Claude Desktop (`claude_desktop_config.json`):
 
 ```json
-{
-  "mcpServers": {
-    "petrokit": { "command": "petrokit-mcp" }
-  }
-}
+{ "mcpServers": { "petrokit": { "command": "petrokit-mcp" } } }
 ```
 
-Claude Code:
-
-```bash
-claude mcp add petrokit -- petrokit-mcp
-```
+Tools are named `<module>_<function>`, e.g. `production_nodal_analysis`, `drilling_collapse_rating` or `petrophysics_quicklook`. Each tool's description is the function's docstring, with units.
 
 ### Claude skill
 
-[`skills/petrokit/SKILL.md`](skills/petrokit/SKILL.md) teaches Claude when and how to use the library: unit handling, default methods, and how to present a worked solution. Zip the `skills/petrokit` folder and upload it as a skill.
+[`skills/petrokit/SKILL.md`](skills/petrokit/SKILL.md) tells Claude when to reach for petrokit, which methods to default to, and how to present a calculation. Zip the folder and upload it as a skill.
 
-## About textbook problems
+## Accuracy and scope
 
-This repository implements the **methods** described in the books. It does not reproduce problem statements, figures, tables or solutions from them, which are the publishers' copyright. Examples use original input data; where a function follows a specific book section, the docstring names the method and its original paper.
+These are engineering correlations and analytical models, and each has a validity range, given in its docstring. Use them for screening, design checks and analysis, and confirm critical designs with your company's standards and software. Where a method is simplified (for example the Bingham-plastic turbulence criterion), the docstring says so.
+
+## References
+
+Methods follow their original papers and the standard texts, including McCain, *The Properties of Petroleum Fluids*; Ahmed, *Reservoir Engineering Handbook*; Guo, Lyons & Ghalambor, *Petroleum Production Engineering*; Bourgoyne et al., *Applied Drilling Engineering*; Lee, Rollins & Spivey, *Pressure Transient Testing*; Asquith & Krygowski, *Basic Well Log Analysis*; and API Bulletin 5C3. See [docs/references.md](docs/references.md).
 
 ## Development
 
 ```bash
-git clone https://github.com/matinshahin/petrokit && cd petrokit
 pip install -e ".[dev]"
-pytest                               # tests
-python scripts/make_gifs.py          # animations
-python scripts/gen_skill_index.py    # refresh the skill and docs function index
+pytest                                # 110 tests
+python scripts/make_gifs.py           # animations
+python scripts/build_notebooks.py     # notebooks
+python scripts/gen_skill_index.py     # refresh skill and docs function index
 ```
 
-See [ROADMAP.md](ROADMAP.md) for what's next and [CONTRIBUTING.md](CONTRIBUTING.md) for how to add a method.
-
-## Citation
-
-If petrokit helps your work, please cite it (see [`CITATION.cff`](CITATION.cff)).
+[ROADMAP.md](ROADMAP.md) lists what's next; [CONTRIBUTING.md](CONTRIBUTING.md) explains how to add a method.
 
 ## Author
 
 **Matin Shahin**, petroleum engineer and AI scientist · [matinshahin.github.io](https://matinshahin.github.io/)
 
-MIT licensed.
+MIT licensed. If petrokit helps your work, please cite it ([CITATION.cff](CITATION.cff)).

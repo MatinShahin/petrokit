@@ -1,10 +1,9 @@
-"""Build the example notebooks in examples/ (one per textbook).
+"""Build the example notebooks in examples/ (one per discipline).
 
     python scripts/build_notebooks.py          # write notebooks
     jupyter nbconvert --execute --inplace examples/*.ipynb
 
-The worked examples use our own input data, not problems copied from the
-books. Each notebook says which chapter topic of the book it follows.
+The worked examples use our own input data.
 """
 from __future__ import annotations
 
@@ -25,7 +24,7 @@ def nb(cells):
 
 
 MCCAIN = [
-    "md:# PVT worked examples (McCain, *The Properties of Petroleum Fluids*)\n\n"
+    "md:# PVT: gas, oil and water properties\n\n"
     "Gas z-factor, gas properties and black-oil properties with `petrokit.pvt`. "
     "Inputs are our own example data.",
     "import numpy as np\nimport matplotlib.pyplot as plt\nfrom petrokit import pvt, Q_",
@@ -44,7 +43,7 @@ MCCAIN = [
 ]
 
 AHMED = [
-    "md:# Reservoir engineering worked examples (Ahmed, *Reservoir Engineering Handbook*)\n\n"
+    "md:# Reservoir engineering\n\n"
     "Volumetrics, radial flow, IPR, transient pressure, material balance and waterflood "
     "displacement with `petrokit.reservoir`. Inputs are our own example data.",
     "import numpy as np\nimport matplotlib.pyplot as plt\nfrom petrokit import reservoir as res, pvt",
@@ -60,10 +59,12 @@ AHMED = [
     "p = np.array([3000, 2700, 2400, 2100, 1800, 1500])\nT, api, gg, rsb = 200, 33, 0.78, 560\nprops = [pvt.oil_properties(x, T, api, gg, rsb) for x in p]\nBo = np.array([x['Bo_rb_STB'] for x in props]); Rs = np.array([x['Rs_scf_STB'] for x in props])\nBg = np.array([pvt.gas_fvf(x, T, pvt.z_factor(x, T, gg), unit='bbl/scf') for x in p])\nN_true = 30e6\nRp = np.array([560, 700, 900, 1150, 1400, 1700])\nEo = (Bo - Bo[0]) + (Rs[0] - Rs) * Bg\nNp = N_true * Eo / (Bo + (Rp - Rs) * Bg)\nterms = res.havlena_odeh_terms(p, Np, Rp, Bo, Rs, Bg, Bo[0], Rs[0], Bg[0])\nfit = res.ooip_havlena_odeh(terms['F'], terms['Et'])\nprint(f\"N recovered = {fit['N_STB']/1e6:.2f} MMSTB (true 30.00), r² = {fit['r2']:.4f}\")",
     "md:## 6. Waterflood: Welge tangent and breakthrough",
     "for mu_o in (1, 3, 10, 30):\n    w = res.welge_tangent(mu_w=0.5, mu_o=mu_o, swc=0.2, sor=0.25)\n    print(f\"μo={mu_o:>3} cp  Swf={w['Swf']:.3f}  PV at breakthrough={w['PVi_bt']:.3f}  Ed={w['Ed_bt']:.3f}\")",
+    "md:## 7. Aquifer influx: van Everdingen-Hurst vs Fetkovich",
+    "t = [0, 182.5, 365, 547.5, 730, 912.5, 1095]\np = [3000, 2956, 2917, 2877, 2844, 2811, 2791]\naq = dict(k=200, porosity=0.2, mu_w=0.55, ct=7e-6, re=9200, h=100, theta_deg=140)\nveh = res.influx_van_everdingen_hurst(t, p, **aq)\nfet = res.influx_fetkovich(t, p, ra=46000, **aq)\nfor ti, a, b in zip(t, veh['We_rb'], fet['We_rb']):\n    print(f'{ti:7.1f} d   VEH {a/1e3:8.1f} Mbbl   Fetkovich {b/1e3:8.1f} Mbbl')",
 ]
 
 ADE = [
-    "md:# Drilling worked examples (Bourgoyne et al., *Applied Drilling Engineering*)\n\n"
+    "md:# Drilling engineering\n\n"
     "Hydrostatics, mud weighting, well control, hydraulics, bit hydraulics and pore/fracture "
     "pressure with `petrokit.drilling`. Inputs are our own example data.",
     "from petrokit import drilling as dr",
@@ -77,11 +78,62 @@ ADE = [
     "pipe = dr.bingham_pipe_loss(420, d=3.826, rho=12, pv=22, yp=14, length=10500)\nann = dr.bingham_annulus_loss(420, d_hole=8.5, d_pipe=4.5, rho=12, pv=22, yp=14, length=10500)\nprint('drill pipe:', pipe['regime'], f\"{pipe['dp_psi']:.0f} psi\")\nprint('annulus:   ', ann['regime'], f\"{ann['dp_psi']:.0f} psi\")\nprint(f\"ECD at TD: {dr.ecd(12, ann['dp_psi'], 10500):.2f} ppg\")",
     "md:## 5. Bit hydraulics: three 13/32 nozzles",
     "dr.bit_hydraulics(420, 12, [13, 13, 13], bit_diameter_in=8.5, pump_pressure_psi=3200)",
+    "md:## 5b. Optimum flow rate and nozzles (max hydraulic horsepower)\nPump limit 4,000 psi; parasitic loss measured 1,450 psi at 400 gpm.",
+    "dr.optimize_bit_hydraulics(p_max=4000, q_ref=400, dp_parasitic_ref=1450, rho=12, q_min=350, q_max=600)",
+    "md:## 5c. Rheology from Fann readings: Bingham vs power law",
+    "f = dr.fann_rheology(theta600=62, theta300=40)\nprint(f)\nprint('power-law annulus:', dr.power_law_annulus_loss(420, 8.5, 4.5, 12, f['n'], f['K_eqcp'], 10500)['dp_psi'])",
     "md:## 6. Pore pressure from sonic (Eaton) and fracture gradient",
     "pp = dr.eaton_pore_pressure(depth=11000, observed=118, normal=92)\nfg = dr.fracture_gradient_eaton(pp['gradient_psi_ft'], poisson=0.33, overburden_grad=0.98)\nprint(f\"pore pressure {pp['emw_ppg']:.2f} ppg, fracture gradient {fg['emw_ppg']:.2f} ppg\")",
+    "md:## 7. Casing check: 9-5/8 in 47 lb/ft N-80 (API 5C3)",
+    "dr.casing_design_check(9.625, 0.472, 'N80', collapse_load_psi=3900, burst_load_psi=5600, tension_load_lbf=480000)",
+    "md:## 8. Directional survey (minimum curvature) and a build-and-hold design",
+    "import numpy as np\nmd = [0, 2000, 2300, 2600, 2900, 3200, 3500, 4500, 6000]\ninc = [0, 0, 6, 12, 18, 24, 28, 28, 28]\nazi = [0, 0, 40, 41, 42, 42, 43, 43, 43]\nt = dr.survey_trajectory(md, inc, azi)\nprint('    MD      TVD    North     East   DLS')\nfor row in zip(md, t['tvd'], t['north'], t['east'], t['dls_deg_100ft']):\n    print('{:6.0f} {:8.1f} {:8.1f} {:8.1f} {:5.2f}'.format(*row))\nprint('closure', round(t['closure_ft'], 1), 'ft at', round(t['closure_azimuth_deg'], 1), 'deg')\ndr.build_hold_profile(kop=2000, build_rate_deg_100ft=2.0, target_tvd=10000, target_departure=3000)",
+    "md:## 9. Primary cement job: 9-5/8 in casing in 12-1/4 in hole, 3,000 ft of annulus, 30% excess",
+    "dr.cement_volume(12.25, 9.625, 8.681, annular_length_ft=3000, excess=0.3)",
+]
+
+PRODUCTION = [
+    "md:# Production engineering\n\nMultiphase flow in tubing (Beggs-Brill), nodal analysis, chokes, liquid loading, decline curves and gas-well deliverability with `petrokit.production`. Inputs are our own example data.",
+    "import numpy as np\nimport matplotlib.pyplot as plt\nfrom petrokit import production as pr",
+    "md:## 1. Tubing pressure traverse\n1,200 STB/d, GOR 700 scf/STB, 25% water cut, 2-7/8 in tubing (2.441 in ID), 8,500 ft, 250 psia wellhead.",
+    "well = dict(p_wh=250, gor=700, api=35, gamma_g=0.75, T_wh=110, T_bh=210, depth=8500, d_in=2.441, water_cut=0.25)\nr = pr.tubing_pressure_traverse(q_oil=1200, **well)\nprint(f\"pwf = {r['pwf_psia']:.0f} psia; flow patterns: {sorted(set(r['pattern']))}\")\nplt.plot(r['p_psia'], r['depth_ft']); plt.gca().invert_yaxis(); plt.xlabel('p, psia'); plt.ylabel('depth, ft'); plt.title('Pressure traverse'); plt.show()",
+    "md:## 2. Nodal analysis and tubing-size sensitivity",
+    "for d in (1.995, 2.441, 2.992):\n    n = pr.nodal_analysis(p_avg=3400, J=2.2, pb=2600, d_in=d, **{k: v for k, v in well.items() if k != 'd_in'})\n    print(f\"tubing ID {d} in: q = {n['q_op_STB_d']:.0f} STB/d at pwf {n['pwf_op_psia']:.0f} psia\")",
+    "md:## 3. Choke performance (critical flow)",
+    "for m in ('gilbert', 'ros', 'baxendell', 'achong'):\n    print(f\"{m:10s} p_wh = {pr.choke_wellhead_pressure(1200, 900, 28, m):6.0f} psia\")",
+    "md:## 4. Gas-well liquid loading (Turner)",
+    "from petrokit.pvt import z_factor, gas_density\np, T = 400, 120\nz = z_factor(p, T, 0.65)\nv = pr.critical_unloading_velocity(rho_l=67, rho_g=gas_density(p, T, 0.65, z), sigma=60)\nprint(f'critical velocity {v:.1f} ft/s -> minimum rate {pr.critical_gas_rate(p, T, z, 2.441, v):.2f} MMscf/d')",
+    "md:## 5. Decline-curve analysis: fit, forecast, EUR",
+    "rng = np.random.default_rng(1)\nt = np.arange(0, 720, 30.0)\nq = np.asarray(pr.arps_rate(t, 900, 0.0035, 0.8)) * np.exp(rng.normal(0, 0.03, t.size))\nfit = pr.fit_arps(t, q)\nprint(fit)\neur = pr.arps_eur(fit['qi'], fit['Di'], fit['b'], q_limit=30)\nprint(f\"EUR to 30 STB/d: {eur['EUR']/1e3:.0f} MSTB after {eur['t_limit_days']/365.25:.1f} years\")\ntt = np.linspace(0, eur['t_limit_days'], 300)\nplt.semilogy(t, q, 'o', tt, pr.arps_rate(tt, fit['qi'], fit['Di'], fit['b'])); plt.xlabel('days'); plt.ylabel('STB/d'); plt.show()",
+    "md:## 6. Gas-well deliverability from a four-point test",
+    "pwf = [3150, 2900, 2550, 2100]; qg = [2100, 3900, 5800, 7600]\nprint('back-pressure:', pr.backpressure_fit(3400, pwf, qg))\nprint('LIT:          ', pr.lit_fit(3400, pwf, qg))",
+]
+
+WELL_TEST = [
+    "md:# Pressure-transient analysis\n\nA synthetic drawdown followed by a buildup, generated with superposition, then analysed with semilog, Horner and derivative methods using `petrokit.well_test`. Because we built the data, we know the right answer: k = 35 md, skin = 4.",
+    "import numpy as np\nimport matplotlib.pyplot as plt\nfrom petrokit import well_test as wt",
+    "res = dict(mu=0.8, Bo=1.25, k=35.0, h=40.0, porosity=0.16, ct=12e-6, rw=0.35)\npi, q, tp, skin = 4500.0, 600.0, 500.0, 4.0\ndt = np.geomspace(0.01, 200, 70)\npwf_shut = wt.superposition_pwf(tp, [q], [0], pi=pi, skin=skin, **res)\nrng = np.random.default_rng(3)\npws = np.array([wt.superposition_pwf(tp + x, [q, 0], [0, tp], pi=pi, skin=skin, **res) for x in dt]) + rng.normal(0, 0.3, dt.size)",
+    "md:## Horner analysis (automatic radial-flow window)",
+    "fluid = {k: res[k] for k in ('mu', 'Bo', 'h', 'porosity', 'ct', 'rw')}\nh = wt.horner_analysis(dt, pws, tp, pwf_shut, q, **fluid)\n{k: round(v, 3) if isinstance(v, float) else v for k, v in h.items()}",
+    "md:## Log-log diagnostic plot with the Bourdet derivative",
+    "te = np.array([wt.agarwal_equivalent_time(x, tp) for x in dt])\nd = wt.bourdet_derivative(te, pws - pwf_shut, L=0.15)\nplt.loglog(te, pws - pwf_shut, 'o', ms=3, label='Δp')\nplt.loglog(te, d['derivative'], 's', ms=3, label=\"Δp' (Bourdet)\")\nplt.xlabel('equivalent time, h'); plt.ylabel('psi'); plt.legend(); plt.title('Buildup diagnostic'); plt.show()",
+    "md:## Gas well: real-gas pseudo-pressure",
+    "tab = wt.pseudo_pressure_table(p_max=5000, T=220, gamma_g=0.68, n_points=8)\nfor p, m in zip(tab['p_psia'], tab['m_psia2_cp']):\n    print(f'{p:7.0f} psia   m(p) = {m:.4e} psia²/cp')",
+]
+
+PETRO = [
+    "md:# Petrophysics: LAS quick-look\n\nRead a LAS file, compute shale volume, porosity, water saturation and permeability, apply cutoffs and report net pay with `petrokit.petrophysics`. The LAS file is synthetic (`examples/data/synthetic_well.las`).",
+    "import numpy as np\nimport matplotlib.pyplot as plt\nfrom petrokit import petrophysics as pp",
+    "las = pp.read_las('data/synthetic_well.las')\nc = las['curves']\nprint(las['well']['WELL'], list(c), len(c['DEPT']), 'samples')",
+    "md:## Pickett-style check of Rw in the water sand (Rwa)",
+    "z = np.array(c['DEPT'])\nwater = (z > 8125) & (z < 8175)\nphi = np.array(pp.porosity_neutron_density(np.array(c['NPHI'])[water], pp.porosity_density(np.array(c['RHOB'])[water])))\nprint(f\"median Rwa in water sand = {np.median(pp.rwa(np.array(c['RT'])[water], phi)):.3f} ohm·m\")",
+    "md:## Full quick-look with three saturation models",
+    "for m in ('archie', 'simandoux', 'indonesia'):\n    s = pp.quicklook(c['DEPT'], c['GR'], c['RT'], c['RHOB'], c['NPHI'], rw=0.05, sw_method=m)['summary']\n    print(f\"{m:10s} net pay {s['net_pay_ft']:5.1f} ft  phi {s['phi_avg_pay']:.3f}  Sw {s['sw_avg_pay']:.3f}  HCPV {s['hcpv_ft']:.2f} ft\")",
+    "r = pp.quicklook(c['DEPT'], c['GR'], c['RT'], c['RHOB'], c['NPHI'], rw=0.05)\nfig, axs = plt.subplots(1, 3, figsize=(8, 6), sharey=True)\naxs[0].plot(c['GR'], z, 'g', lw=0.7); axs[0].set_xlabel('GR')\naxs[1].plot(r['phie'], z, lw=0.7); axs[1].set_xlabel('φe')\naxs[2].plot(r['sw'], z, lw=0.7); axs[2].fill_betweenx(z, 0, 1, where=r['net_pay'], alpha=0.3, color='orange'); axs[2].set_xlabel('Sw')\naxs[0].invert_yaxis(); plt.show()",
 ]
 
 if __name__ == "__main__":
-    for name, cells in [("01_pvt_mccain", MCCAIN), ("02_reservoir_ahmed", AHMED), ("03_drilling_bourgoyne", ADE)]:
+    for name, cells in [("01_pvt", MCCAIN), ("02_reservoir", AHMED), ("03_production", PRODUCTION),
+                        ("04_drilling", ADE), ("05_well_test", WELL_TEST), ("06_petrophysics", PETRO)]:
         nbf.write(nb(cells), OUT / f"{name}.ipynb")
         print("wrote", name)

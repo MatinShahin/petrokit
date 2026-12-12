@@ -1,12 +1,13 @@
 ---
 name: petrokit
-description: Solve petroleum engineering calculations (PVT, gas z-factor, oil and gas properties, OOIP/OGIP, Darcy radial flow, IPR, well-test pressure, material balance, Buckley-Leverett, mud weight, kick and kill, drilling hydraulics, bit hydraulics, pore and fracture pressure) with the tested petrokit library instead of mental arithmetic. Use for textbook problems from McCain, Ahmed or Applied Drilling Engineering and for field calculations.
+description: Run petroleum engineering calculations with the tested petrokit library instead of mental arithmetic - PVT and z-factor, oil/gas/water properties, OOIP, IPR, material balance, aquifer influx, Beggs-Brill VLP, nodal analysis, chokes, decline curves, gas deliverability, drilling hydraulics, kick/kill, casing design, directional surveys, cementing, Horner and derivative well-test analysis, and well-log interpretation from LAS files.
 ---
 
 # petrokit: petroleum engineering calculations
 
-Use the `petrokit` Python library for any calculation it covers. Do not do the
-arithmetic yourself: the library is unit-checked and tested.
+Use the `petrokit` Python library (or its MCP tools) for any calculation it
+covers. Do not do engineering arithmetic yourself: the library is
+unit-checked and tested.
 
 ## Setup
 
@@ -15,45 +16,59 @@ pip install git+https://github.com/matinshahin/petrokit   # PyPI: pip install pe
 ```
 
 If the petrokit MCP server is connected, call its tools (`pvt_z_factor`,
-`drilling_kill_mud_weight`, ...) instead of running Python; the arguments are the same.
+`production_nodal_analysis`, `drilling_collapse_rating`, ...) instead of running
+Python; the arguments are the same.
 
 ## How to work
 
-1. **Read the problem and list the knowns with their units.** petrokit uses
-   oilfield units: psia, °F, ft, md, cp, STB/d, rb/STB, scf/STB, ppg, gpm,
-   in, lbf/100 ft². Gas FVF in material balance is **rb/scf**.
-2. **Convert SI inputs** by passing pint quantities, which are converted
-   automatically:
+1. **List the knowns with their units.** petrokit uses oilfield units: psia,
+   °F, ft, md, cp, STB/d, rb/STB, scf/STB, ppg, gpm, in, lbf/100 ft², hours for
+   well tests, days for decline and aquifers. Gas FVF in material balance is
+   **rb/scf**.
+2. **Convert SI inputs** by passing pint quantities (converted automatically):
    ```python
    from petrokit import Q_
    from petrokit.drilling import hydrostatic_pressure
    hydrostatic_pressure(Q_(1.44, "g/cm**3"), Q_(3000, "m"))  # -> psi
    ```
-3. **Pick the method the problem names** (e.g. "Standing", "Vasquez-Beggs",
-   "Hall-Yarborough"). If none is named, use the defaults below and say which
-   one you used.
-4. **Show the work**: the equation (each docstring states it), the inputs, the
-   result with units. Check that the answer is physically sensible (z between
-   about 0.3 and 1.2, Bo above 1, kill mud heavier than current mud, ...).
-5. When a step is not covered, say so and compute it in plain Python
+3. **Use the method the user names.** If none is named, use the defaults below
+   and say which one you used.
+4. **Show the work**: the method and equation (each docstring states it), the
+   inputs, the result with units. Sanity-check it (z ≈ 0.3–1.2, Bo > 1, kill mud
+   heavier than current mud, Sw between 0 and 1, safety factors above the design
+   factors, ...).
+5. **For data** (well-test pressures, production history, LAS logs), load the
+   data and pass whole arrays: the analysis functions accept lists.
+6. When a step is not covered, say so and compute it in plain Python
    alongside, clearly marked.
 
 ## Defaults
 
-- Gas z-factor: Sutton pseudo-criticals, Wichert-Aziz if H2S/CO2 is given,
-  Dranchuk-Abou-Kassem (`pvt.z_factor`, `method="dak"`).
-- Oil: Standing for pb, Rs and Bo; Beggs-Robinson viscosity; Vasquez-Beggs
-  above the bubble point (`pvt.oil_properties`).
-- Water: McCain Bw.
-- Reservoir inflow: Vogel below pb, composite IPR for undersaturated wells.
-- Drilling hydraulics: Bingham plastic, laminar if NRe < 2100, Blasius in
-  turbulent flow.
+- **Gas:** Sutton pseudo-criticals, Wichert-Aziz if H2S/CO2 given, DAK z-factor,
+  LGE viscosity. **Oil:** Standing pb/Rs/Bo, Beggs-Robinson viscosity,
+  Vasquez-Beggs above pb (`pvt.oil_properties`). **Water:** McCain Bw.
+- **Inflow:** composite IPR (straight line above pb, Vogel below).
+- **Outflow:** Beggs-Brill with Payne correction (`production.tubing_pressure_traverse`);
+  operating point with `production.nodal_analysis`.
+- **Decline:** `production.fit_arps` on rate history, then `arps_eur`.
+- **Well test:** `well_test.horner_analysis` (buildup) or
+  `semilog_drawdown_analysis`; the radial-flow window is picked from the
+  Bourdet derivative unless the user gives one. Always show the derivative.
+- **Aquifer:** van Everdingen-Hurst for history matching, Fetkovich for quick
+  forecasts.
+- **Drilling hydraulics:** power law if Fann readings are given
+  (`drilling.fann_rheology`), Bingham otherwise. Casing: API 5C3 ratings and
+  `casing_design_check` with design factors 1.125 / 1.1 / 1.8.
+- **Logs:** `petrophysics.read_las` then `petrophysics.quicklook`
+  (Larionov tertiary Vsh, neutron-density porosity, Simandoux Sw, cutoffs
+  Vsh ≤ 0.4, φ ≥ 0.08, Sw ≤ 0.6). Ask for Rw if it is not known; an Rwa
+  estimate from a clean water sand is a fallback.
 
 ## Function index
 
 <!-- BEGIN FUNCTION INDEX (generated by scripts/gen_skill_index.py) -->
 
-### `petrokit.pvt`: PVT (McCain; Ahmed)
+### `petrokit.pvt`: PVT
 
 - `api_to_sg(api)`: Oil specific gravity (water = 1) from API gravity.
 - `bubble_point_standing(Rs, gamma_g, api, T)`: Bubble-point pressure, Standing (1947), psia.
@@ -84,15 +99,20 @@ If the petrokit MCP server is connected, call its tools (`pvt_z_factor`,
 - `z_factor_dak(Tpr, Ppr)`: Gas compressibility factor, Dranchuk & Abou-Kassem (1975).
 - `z_factor_hall_yarborough(Tpr, Ppr)`: Gas compressibility factor, Hall & Yarborough (1973).
 
-### `petrokit.reservoir`: Reservoir (Ahmed)
+### `petrokit.reservoir`: Reservoir engineering
 
+- `aquifer_constant(porosity, ct, re, h, theta_deg)`: van Everdingen-Hurst aquifer constant U = 1.119 φ ct re² h (θ/360), bbl/psi.
 - `buckley_leverett_profile(pv_injected, mu_w, mu_o, swc, sor, krw_max, kro_max, nw, no, n)`: Water-saturation profile versus dimensionless distance x_D at a given
 - `composite_ipr(pwf, p_avg, pb, J)`: Generalised IPR for an undersaturated reservoir: straight line above pb,
 - `corey_relperm(sw, swc, sor, krw_max, kro_max, nw, no)`: Corey water-oil relative permeabilities.
+- `dimensionless_time(t_days, k, porosity, mu_w, ct, re)`: tD = 0.006328 k t / (φ μw ct re²), t in days.
 - `drive_indices(Np, Rp, Bo, Rs, Bg, Boi, Rsi, Bgi, N, m, We, Wp, Bw)`: Drive indices (depletion, gas-cap, water) at one time step; they sum to 1
 - `fractional_flow(sw, mu_w, mu_o, swc, sor, krw_max, kro_max, nw, no)`: Water fractional flow (horizontal, no capillary pressure).
 - `gas_recovery_factor_volumetric(Bgi, Bga)`: Recovery factor of a volumetric (no water drive) gas reservoir.
 - `havlena_odeh_terms(p, Np, Rp, Bo, Rs, Bg, Boi, Rsi, Bgi, Wp, Bw, m, cw, cf, swi)`: Underground withdrawal F and expansion terms Eo, Eg, Ef,w for an oil
+- `influx_fetkovich(times_days, pressures, k, porosity, mu_w, ct, re, ra, h, theta_deg)`: Cumulative water influx, Fetkovich (1971) pseudo-steady-state aquifer.
+- `influx_schilthuis(times_days, pressures, C)`: Steady-state influx, Schilthuis (1936): We = C ∫ (pi - p) dt.
+- `influx_van_everdingen_hurst(times_days, pressures, k, porosity, mu_w, ct, re, h, theta_deg, reD)`: Cumulative water influx by superposition of pressure steps at the
 - `ogip(area, h, porosity, swi, Bgi)`: Original gas in place, scf.
 - `ooip(area, h, porosity, swi, Boi)`: Original oil in place, STB.
 - `ooip_havlena_odeh(F, Et, through_origin)`: Estimate N from the straight line F = N · Et (no water influx).
@@ -105,24 +125,58 @@ If the petrokit MCP server is connected, call its tools (`pvt_z_factor`,
 - `radial_rate_steady(k, h, pe, pwf, mu, Bo, re, rw, skin)`: Steady-state radial oil rate (Darcy), STB/d.
 - `radius_of_investigation(k, t, porosity, mu, ct)`: Radius of investigation, ft.  ri = 0.0325 √(k t / (φ μ ct))
 - `skin_pressure_drop(q, mu, Bo, k, h, skin)`: Additional pressure drop across the skin zone, psi.
+- `van_everdingen_hurst_wd(tD, reD)`: Dimensionless cumulative influx WD(tD) for a radial aquifer
 - `vogel_ipr(pwf, p_avg, qmax)`: Vogel (1968) IPR for a saturated (solution-gas drive) oil well, STB/d.
 - `vogel_qmax(q_test, pwf_test, p_avg)`: AOF (qmax) from one Vogel well test, STB/d.
 - `welge_tangent(mu_w, mu_o, swc, sor, krw_max, kro_max, nw, no, n)`: Welge tangent construction for a waterflood.
 
-### `petrokit.drilling`: Drilling (Bourgoyne et al.)
+### `petrokit.production`: Production engineering
+
+- `arps_cumulative(t, qi, Di, b)`: Arps cumulative production Np(t), in rate-unit × days.
+- `arps_eur(qi, Di, b, q_limit, t_max_days)`: Estimated ultimate recovery to an economic-limit rate.
+- `arps_rate(t, qi, Di, b)`: Arps rate q(t).
+- `backpressure_fit(p_avg, pwf, q)`: Fit the Rawlins-Schellhardt back-pressure equation q = C (p̄² - pwf²)^n
+- `backpressure_rate(p_avg, pwf, C, n)`: Gas rate from the back-pressure equation, q = C (p̄² - pwf²)^n.
+- `beggs_brill_flow_pattern(vsl, vsg, d_in)`: Beggs-Brill horizontal flow pattern (revised map).
+- `beggs_brill_gradient(vsl, vsg, rho_l, rho_g, mu_l, mu_g, sigma, d_in, angle_deg, p, roughness_in, payne)`: Pressure gradient of gas-liquid flow in a pipe, Beggs & Brill (1973).
+- `choke_rate(p_wh, glr, choke_64ths, method)`: Liquid rate through a choke in critical flow (inverse of
+- `choke_wellhead_pressure(q_liquid, glr, choke_64ths, method)`: Upstream (wellhead) pressure for critical two-phase flow through a choke, psia.
+- `critical_gas_rate(p, T, z, d_in, v_crit)`: Gas rate that keeps the well unloaded, MMscf/d.
+- `critical_unloading_velocity(rho_l, rho_g, sigma, method)`: Minimum gas velocity to lift liquid droplets, ft/s.
+- `fit_arps(t, q, b_bounds)`: Least-squares fit of qi, Di, b to rate history (log-rate residuals).
+- `gas_rate_radial_pss(k, h, p_avg, pwf, T, mu_avg, z_avg, re, rw, skin, D, q_guess)`: Pseudo-steady-state gas rate with the pressure-squared approach, Mscf/d.
+- `ipr_curve(p_avg, J, pb, n_points)`: Composite IPR curve, for plotting. Returns ``{"pwf": [...], "q": [...]}``.
+- `ipr_pwf(q, p_avg, J, pb)`: Flowing bottom-hole pressure for a rate on a composite IPR, psia.
+- `lit_fit(p_avg, pwf, q)`: Fit the laminar-inertial-turbulent (Forchheimer) equation
+- `lit_rate(p_avg, pwf, a, b)`: Gas rate from the LIT equation (positive root).
+- `nodal_analysis(p_avg, J, p_wh, gor, api, gamma_g, T_wh, T_bh, depth, d_in, pb, water_cut, n_points)`: Operating point of an oil well from a composite IPR and a Beggs-Brill VLP.
+- `nominal_decline_from_effective(De_annual, b)`: Nominal decline per day from an effective annual decline fraction.
+- `tubing_pressure_traverse(p_wh, q_oil, gor, api, gamma_g, T_wh, T_bh, depth, d_in, water_cut, gamma_w, angle_deg, sigma, roughness_in, n_steps)`: Flowing pressure down a well from the wellhead, Beggs-Brill with a
+
+### `petrokit.drilling`: Drilling engineering
 
 - `annular_capacity(hole_diameter_in, pipe_od_in)`: Annular capacity, bbl/ft = (dh² - dp²) / 1029.4.
 - `annular_velocity(q, d_hole, d_pipe)`: Mean annular velocity, ft/s.  v = q / (2.448 (d2² - d1²)).
 - `barite_to_weight_up(V1, rho1, rho2, rho_b, final_volume_fixed)`: Barite needed to raise mud density from ρ1 to ρ2 (ideal mixing).
+- `biaxial_collapse_factor(axial_stress_psi, yield_psi)`: Reduction of the collapse yield strength under axial tension
 - `bingham_annulus_loss(q, d_hole, d_pipe, rho, pv, yp, length)`: Frictional pressure loss of a Bingham-plastic mud in a concentric annulus
 - `bingham_pipe_loss(q, d, rho, pv, yp, length)`: Frictional pressure loss of a Bingham-plastic mud inside a pipe.
 - `bit_hydraulics(q, rho, nozzles_32nds, Cd, bit_diameter_in, pump_pressure_psi)`: Pressure drop and hydraulic power at the bit.
+- `body_yield_strength(od, wall, grade)`: Pipe-body yield strength in tension, lbf: Fy = π/4 (D² - d²) Yp.
+- `build_hold_profile(kop, build_rate_deg_100ft, target_tvd, target_departure)`: Design a build-and-hold (type I) well to a target.
 - `buoyancy_factor(rho_mud, rho_steel)`: Buoyancy factor for steel tubulars, BF = 1 - ρm/ρsteel.
+- `burst_rating(od, wall, grade, tolerance)`: API internal-yield (burst) pressure, Barlow: p = 0.875 · 2 Yp t / D, psi
+- `casing_design_check(od, wall, grade, collapse_load_psi, burst_load_psi, tension_load_lbf, sf_collapse, sf_burst, sf_tension)`: Uniaxial design check of one casing string against given loads.
+- `cement_volume(hole_diameter_in, casing_od_in, casing_id_in, annular_length_ft, shoe_track_ft, excess, slurry_yield_ft3_sk, open_hole_rathole_ft)`: Primary-cement slurry volume and sacks.
+- `collapse_rating(od, wall, grade)`: API 5C3 minimum collapse resistance, with the governing regime.
 - `corrected_d_exponent(d, normal_gradient_ppg, mud_density_ppg)`: Mud-weight-corrected d-exponent, dc = d · (ρn / ρe).
+- `cost_per_foot(bit_cost, rig_cost_per_hr, rotating_hr, connection_hr, trip_hr, footage_ft)`: Drilling cost per foot, Cf = [Cb + Cr (tb + tc + tt)] / ΔD.
 - `d_exponent(rop_ft_hr, rpm, wob_klbf, bit_diameter_in)`: Drilling exponent d (Jorden & Shirley, 1966).
+- `displacement_volume(casing_id_in, depth_to_float_collar_ft)`: Displacement volume to bump the plug, bbl.
 - `eaton_pore_pressure(depth, observed, normal, overburden_grad, normal_grad, method, exponent)`: Pore pressure from a log or drilling parameter, Eaton (1975).
 - `ecd(rho, annular_loss, depth)`: Equivalent circulating density, ppg.  ECD = ρ + Δp_annulus / (0.052 D).
 - `equivalent_mud_weight(pressure, depth)`: Mud density that would balance ``pressure`` at ``depth``, ppg.
+- `fann_rheology(theta600, theta300)`: Bingham and power-law parameters from a two-speed Fann viscometer.
 - `formation_pressure_from_kick(rho_mud, sidpp, depth)`: Formation pressure from shut-in drill-pipe pressure, psi.
 - `fracture_gradient_eaton(pore_grad, poisson, overburden_grad)`: Fracture gradient, Eaton (1969), psi/ft.
 - `fracture_gradient_hubbert_willis(pore_grad, overburden_grad)`: Fracture gradient range, Hubbert & Willis (1957), psi/ft.
@@ -134,7 +188,48 @@ If the petrokit MCP server is connected, call its tools (`pvt_z_factor`,
 - `newtonian_pipe_loss(q, d, rho, mu, length)`: Frictional pressure loss of a Newtonian fluid in a pipe.
 - `nozzle_area(nozzles_32nds)`: Total flow area of bit nozzles given in 32nds of an inch, in².
 - `nozzle_area_for_dp(q, rho, dp_bit, Cd)`: Total nozzle area that gives a target bit pressure drop, in².
+- `optimize_bit_hydraulics(p_max, q_ref, dp_parasitic_ref, rho, m, criterion, q_min, q_max, n_nozzles, Cd)`: Optimum flow rate and nozzle size (graphical method of Applied Drilling
 - `pipe_velocity(q, d)`: Mean velocity in a pipe, ft/s.  v = q / (2.448 d²).
+- `power_law_annulus_loss(q, d_hole, d_pipe, rho, n, K, length)`: Frictional loss of a power-law fluid in a concentric annulus (slot model).
+- `power_law_pipe_loss(q, d, rho, n, K, length)`: Frictional loss of a power-law fluid inside a pipe.
+- `survey_trajectory(md, inc, azi, method, vs_azimuth)`: Wellbore trajectory from survey stations.
+- `trip_time_estimate(depth_ft, stand_length_ft, minutes_per_stand)`: Round-trip time estimate, hours (out and in).
+
+### `petrokit.well_test`: Pressure-transient analysis
+
+- `agarwal_equivalent_time(dt, tp)`: Agarwal (1980) equivalent drawdown time for a buildup, hours.
+- `bourdet_derivative(t, dp, L)`: Bourdet et al. (1989) pressure derivative dΔp/d ln t with log-smoothing.
+- `dimensionless_storage(C, porosity, ct, h, rw)`: CD = 0.8936 C / (φ ct h rw²).
+- `end_of_storage_time(C, k, h, mu, skin)`: Approximate start of radial flow after wellbore storage, hours.
+- `gas_rate_pseudo_pressure(k, h, m_avg, m_wf, T, re, rw, skin)`: Pseudo-steady-state gas rate in pseudo-pressure form, Mscf/d.
+- `horner_analysis(dt, pws, tp, pwf_shutin, q, mu, Bo, h, porosity, ct, rw, window)`: Pressure buildup, Horner method.
+- `mdh_analysis(dt, pws, pwf_shutin, q, mu, Bo, h, porosity, ct, rw, window)`: Pressure buildup, Miller-Dyes-Hutchinson method (pws vs log Δt; for tp ≫ Δt).
+- `pseudo_pressure(p, T, gamma_g, y_h2s, y_co2, p_ref, n)`: Real-gas pseudo-pressure m(p) = 2 ∫ p/(μ z) dp, psia²/cp.
+- `pseudo_pressure_table(p_max, T, gamma_g, n_points, y_h2s, y_co2)`: Table of m(p) from 14.7 psia to ``p_max``, cumulative trapezoid.
+- `semilog_drawdown_analysis(t, pwf, pi, q, mu, Bo, h, porosity, ct, rw, window)`: Constant-rate drawdown, semilog (MTR) analysis.
+- `superposition_pwf(t, rates, rate_times, pi, mu, Bo, k, h, porosity, ct, rw, skin)`: Bottom-hole pressure under a variable-rate history (superposition in
+- `wellbore_storage_coefficient(q, Bo, t, dp)`: Wellbore storage coefficient from a point on the unit-slope line, bbl/psi.
+
+### `petrokit.petrophysics`: Petrophysics and well logs
+
+- `archie_sw(rt, phi, rw, a, m, n)`: Archie water saturation Sw = (a Rw / (φ^m Rt))^(1/n), clipped to [0, 1].
+- `bulk_volume_water(phi, sw)`: Bulk volume water, BVW = φ Sw (fraction of rock volume).
+- `effective_porosity(phi_total, vsh, phi_shale)`: Shale-corrected (effective) porosity, φe = φt - Vsh φsh, floored at 0.
+- `formation_temperature(depth, surface_temp, gradient_f_per_100ft)`: Formation temperature from a linear geothermal gradient, °F.
+- `gamma_ray_index(gr, gr_clean, gr_shale)`: IGR = (GR - GRclean) / (GRshale - GRclean), clipped to [0, 1].
+- `indonesia_sw(rt, phi, vsh, rw, rsh, a, m, n)`: Indonesia equation (Poupon & Leveaux, 1971), clipped to [0, 1].
+- `permeability_coates(phi, swi, c)`: Coates (1981) permeability, md: k = [c φ² (1 - Swi) / Swi]².
+- `permeability_timur(phi, swi)`: Timur (1968) permeability, md: k = 8581 φ^4.4 / Swi² (fractions).
+- `porosity_density(rhob, rho_matrix, rho_fluid)`: Density porosity φD = (ρma - ρb) / (ρma - ρf).
+- `porosity_neutron_density(phi_n, phi_d, gas)`: Combined neutron-density porosity: arithmetic mean, or root-mean-square
+- `porosity_sonic(dt, dt_matrix, dt_fluid, method, compaction, c_rhg)`: Sonic porosity.
+- `quicklook(depth, gr, rt, rhob, nphi, gr_clean, gr_shale, rw, rsh, rho_matrix, rho_fluid, phi_shale, a, m, n, vsh_method, sw_method, vsh_cutoff, phi_cutoff, sw_cutoff)`: Deterministic quick-look interpretation of a well log.
+- `read_las(path)`: Read a LAS 2.0 file without extra dependencies.
+- `rw_at_temperature(rw1, t1, t2)`: Arps (1953) temperature correction of water resistivity (°F):
+- `rw_from_sp(sp_mv, rmf, temp_f)`: Rw from the static SP (clean sand, NaCl), SSP = -K log(Rmf_e/Rw_e),
+- `rwa(rt, phi, a, m)`: Apparent water resistivity Rwa = Rt φ^m / a (equals Rw in water zones).
+- `simandoux_sw(rt, phi, vsh, rw, rsh, a, m)`: Simandoux (1963) shaly-sand water saturation (n = 2), clipped to [0, 1].
+- `vshale(gr, gr_clean, gr_shale, method)`: Shale volume from gamma ray.
 <!-- END FUNCTION INDEX -->
 
 Run `help(petrokit.<module>.<function>)` for full arguments and units.
