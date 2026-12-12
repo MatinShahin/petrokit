@@ -13,6 +13,17 @@ import numpy as np
 from scipy.special import i0, i1, k0, k1
 
 
+def _refine_history(times, pressures, substeps):
+    """Split each interval into ``substeps`` with linearly interpolated pressure."""
+    t = np.asarray(times, float)
+    p = np.asarray(pressures, float)
+    if substeps <= 1 or len(t) < 2:
+        return t, p, np.arange(len(t))
+    tt = np.concatenate([np.linspace(t[i], t[i + 1], substeps + 1)[:-1] for i in range(len(t) - 1)] + [t[-1:]])
+    idx = np.arange(len(t)) * substeps
+    return tt, np.interp(tt, t, p), idx
+
+
 # ---------------------------------------------------------------- Stehfest inversion
 def _stehfest_v(N=12):
     v = np.zeros(N)
@@ -68,7 +79,7 @@ def dimensionless_time(t_days: float, k: float, porosity: float, mu_w: float, ct
 
 def influx_van_everdingen_hurst(times_days: list[float], pressures: list[float], k: float, porosity: float,
                                 mu_w: float, ct: float, re: float, h: float, theta_deg: float = 360.0,
-                                reD: float | None = None) -> dict:
+                                reD: float | None = None, substeps: int = 10) -> dict:
     """Cumulative water influx by superposition of pressure steps at the
     reservoir-aquifer boundary (van Everdingen & Hurst, 1949).
 
@@ -83,26 +94,32 @@ def influx_van_everdingen_hurst(times_days: list[float], pressures: list[float],
         h: aquifer thickness, ft.
         theta_deg: encroachment angle, degrees.
         reD: aquifer outer/inner radius ratio (None = infinite).
+        substeps: each interval is split into this many steps with linearly
+            interpolated pressure. With the default 10 the result is within
+            about 0.5% of the fully converged convolution; 1 reproduces the
+            classic hand calculation (coarse, up to ~20% low at the first step).
 
     Returns:
-        ``{"t_days": [...], "We_rb": [...], "U_bbl_psi": U}``
+        ``{"t_days": [...], "We_rb": [...], "U_bbl_psi": U}`` at the input times.
     """
-    t = np.asarray(times_days, float)
-    p = np.asarray(pressures, float)
+    t0 = np.asarray(times_days, float)
+    t, p, keep = _refine_history(times_days, pressures, substeps)
     U = aquifer_constant(porosity, ct, re, h, theta_deg)
     n = len(t)
     dps = np.zeros(n)
     dps[0] = (p[0] - p[1]) / 2.0 if n > 1 else 0.0
     for j in range(1, n - 1):
         dps[j] = (p[j - 1] - p[j + 1]) / 2.0
-    we = [0.0]
-    for i in range(1, n):
-        s = 0.0
-        for j in range(i):
-            td = dimensionless_time(t[i] - t[j], k, porosity, mu_w, ct, re)
-            s += dps[j] * van_everdingen_hurst_wd(td, reD)
-        we.append(U * s)
-    return {"t_days": t.tolist(), "We_rb": we, "U_bbl_psi": U}
+    # superposition, vectorised over the unique time differences
+    dt_mat = t[:, None] - t[None, :]
+    lower = np.tril(np.ones((n, n), bool), k=-1)
+    keys = np.round(dt_mat[lower], 8)
+    uniq, inv = np.unique(keys, return_inverse=True)
+    wd_vals = np.array([van_everdingen_hurst_wd(dimensionless_time(x, k, porosity, mu_w, ct, re), reD) for x in uniq])
+    W = np.zeros((n, n))
+    W[lower] = wd_vals[inv]
+    we = (U * (W @ dps)).tolist()
+    return {"t_days": t0.tolist(), "We_rb": [float(we[i]) for i in keep], "U_bbl_psi": float(U)}
 
 
 def influx_fetkovich(times_days: list[float], pressures: list[float], k: float, porosity: float, mu_w: float,
@@ -170,20 +187,29 @@ def dimensionless_pressure_infinite(tD: float) -> float:
 
 
 def influx_carter_tracy(times_days: list[float], pressures: list[float], k: float, porosity: float,
-                        mu_w: float, ct: float, re: float, h: float, theta_deg: float = 360.0) -> dict:
+                        mu_w: float, ct: float, re: float, h: float, theta_deg: float = 360.0,
+                        substeps: int = 10) -> dict:
     """Cumulative water influx, Carter & Tracy (1960) approximation of the
     van Everdingen-Hurst solution, infinite radial aquifer. No superposition is
     needed, so it is fast for long histories.
 
     We_n = We_{n-1} + (tD_n - tD_{n-1}) [U Δp_n - We_{n-1} pD'(tD_n)] / [pD(tD_n) - tD_{n-1} pD'(tD_n)]
 
-    Args: as in :func:`influx_van_everdingen_hurst`.
+    Accuracy: the Carter-Tracy approximation is within about 3% of the exact
+    solution for a sudden pressure drop and typically 5-8% below it for a
+    steadily declining boundary pressure. Sub-stepping (default 10 per
+    interval) removes the much larger error of long time steps (+30% or more
+    at the first step with 6-month steps). Use
+    :func:`influx_van_everdingen_hurst` when accuracy matters.
+
+    Args: as in :func:`influx_van_everdingen_hurst`; ``substeps`` splits each
+    interval with linearly interpolated pressure (1 = classic form).
 
     Returns:
-        ``{"t_days", "We_rb", "U_bbl_psi"}``
+        ``{"t_days", "We_rb", "U_bbl_psi"}`` at the input times.
     """
-    t = np.asarray(times_days, float)
-    p = np.asarray(pressures, float)
+    t0 = np.asarray(times_days, float)
+    t, p, keep = _refine_history(times_days, pressures, substeps)
     U = aquifer_constant(porosity, ct, re, h, theta_deg)
     we = [0.0]
     for n in range(1, len(t)):
@@ -194,4 +220,4 @@ def influx_carter_tracy(times_days: list[float], pressures: list[float], k: floa
         dpd = (dimensionless_pressure_infinite(td_n + hstep) - dimensionless_pressure_infinite(td_n - hstep)) / (2 * hstep)
         dp = p[0] - p[n]
         we.append(we[-1] + (td_n - td_m) * (U * dp - we[-1] * dpd) / (pd - td_m * dpd))
-    return {"t_days": t.tolist(), "We_rb": we, "U_bbl_psi": U}
+    return {"t_days": t0.tolist(), "We_rb": [float(we[i]) for i in keep], "U_bbl_psi": float(U)}

@@ -55,9 +55,23 @@ def test_carter_tracy_close_to_veh_late_time():
     t = [0, 182.5, 365, 547.5, 730, 912.5, 1095]
     p = [3000, 2956, 2917, 2877, 2844, 2811, 2791]
     aq = dict(k=200, porosity=0.2, mu_w=0.55, ct=7e-6, re=9200, h=100, theta_deg=140)
-    veh = r.influx_van_everdingen_hurst(t, p, **aq)["We_rb"][-1]
-    ct = r.influx_carter_tracy(t, p, **aq)["We_rb"][-1]
-    assert ct == pytest.approx(veh, rel=0.05)
+    ref = r.influx_van_everdingen_hurst(t, p, substeps=60, **aq)["We_rb"]
+    veh = r.influx_van_everdingen_hurst(t, p, **aq)["We_rb"]
+    ct = r.influx_carter_tracy(t, p, **aq)["We_rb"]
+    for a, b, c in zip(ref[1:], veh[1:], ct[1:]):
+        assert b == pytest.approx(a, rel=0.01)   # sub-stepped VEH is converged
+        assert c == pytest.approx(a, rel=0.08)   # Carter-Tracy inherent accuracy, early times included
+    # the classic coarse forms differ far more at the first step
+    assert r.influx_carter_tracy(t, p, substeps=1, **aq)["We_rb"][1] > 1.2 * ref[1]
+
+
+def test_carter_tracy_step_drop_accuracy():
+    aq = dict(k=200, porosity=0.2, mu_w=0.55, ct=7e-6, re=9200, h=100)
+    t = np.linspace(0, 1000, 101).tolist()
+    p = [3000] + [2900] * 100
+    exact = r.aquifer_constant(0.2, 7e-6, 9200, 100) * 100 * r.van_everdingen_hurst_wd(
+        r.dimensionless_time(1000, 200, 0.2, 0.55, 7e-6, 9200))
+    assert r.influx_carter_tracy(t, p, substeps=1, **aq)["We_rb"][-1] == pytest.approx(exact, rel=0.04)
 
 
 def test_pd_infinite_late_time_log_approximation():

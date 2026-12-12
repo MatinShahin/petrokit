@@ -18,6 +18,11 @@
 - Verified on Python 3.10-3.13 and with the minimum dependency versions (numpy 1.23.5, scipy 1.9.3, pint 0.22); MCP extra now requires `mcp>=1.22` (older SDKs fail to import with current pydantic).
 - CI: minimum-dependency job and lint job.
 
+### Method upgrades (from the review)
+- **Bingham-plastic regime:** laminar/turbulent transition now uses the Hedstrom number and Hanks' critical Reynolds number (`critical_reynolds_bingham`), as in Applied Drilling Engineering, instead of a fixed NRe = 2100; results report `NHe` and `NRe_critical`.
+- **Aquifer influx:** van Everdingen-Hurst and Carter-Tracy split each history interval into sub-steps (`substeps=10`) with interpolated pressure. VEH is now within 0.6% of the converged solution (was up to 17% low at the first step with 6-month steps) and 80× faster on long histories (vectorised superposition). Carter-Tracy no longer overshoots early (+33% before); its documented inherent accuracy is 3-8%. `substeps=1` reproduces the classic hand calculations.
+- **Hagedorn-Brown in deviated wells:** `angle_deg` is honoured (hydrostatic term projected with sin θ, holdup and friction along the pipe); a `ValueError` is raised for horizontal or downhill flow, where Beggs-Brill applies.
+
 ## 0.3.0 (2026-12-12)
 
 ### Added

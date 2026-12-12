@@ -4,12 +4,16 @@ drilling-hydraulics chapter).
 Units: flow rate gpm, diameter in, density ppg, viscosity cp, yield point
 lbf/100 ft², velocity ft/s, length ft, pressure psi.
 
-Flow regime: laminar if the Reynolds number is below 2100. In laminar flow the
-Bingham-plastic slot/pipe equations are used. In turbulent flow the Fanning
-friction factor comes from the Blasius relation f = 0.0791 / NRe^0.25
-(smooth pipe), with the Reynolds number based on the plastic viscosity. This
-is the simplified textbook treatment; it does not use the Hedstrom-number
-transition criterion.
+Flow regime:
+- Newtonian fluids: laminar below NRe = 2100.
+- Bingham-plastic muds: the Reynolds number based on plastic viscosity is
+  compared with the critical value from the Hedstrom number (Hanks, 1963), as in
+  Applied Drilling Engineering: N_He = 37,100 ρ τy d² / μp² (pipe) or
+  24,700 ρ τy (d2-d1)² / μp² (annulus); x_c/(1-x_c)³ = N_He/16,800;
+  NRe_c = N_He (1 - 4/3 x_c + 1/3 x_c⁴) / (8 x_c). With no yield stress this
+  reduces to 2100.
+In turbulent flow the Fanning friction factor comes from the Blasius relation
+f = 0.0791 / NRe^0.25 (smooth pipe).
 """
 from __future__ import annotations
 
@@ -30,6 +34,24 @@ def annular_velocity(q: float, d_hole: float, d_pipe: float) -> float:
 
 def _blasius(nre):
     return 0.0791 / nre**0.25
+
+
+def critical_reynolds_bingham(hedstrom: float) -> float:
+    """Critical Reynolds number of a Bingham plastic from the Hedstrom number
+    (Hanks, 1963). Equals 2100 when the yield stress is zero.
+
+    x_c / (1 - x_c)³ = N_He / 16800;  NRe_c = N_He (1 - 4/3 x_c + x_c⁴/3) / (8 x_c)
+
+    Args:
+        hedstrom: Hedstrom number N_He (dimensionless).
+    """
+    if hedstrom <= 1e-9:
+        return 2100.0
+    from scipy.optimize import brentq
+
+    k = hedstrom / 16800.0
+    xc = brentq(lambda x: x / (1.0 - x) ** 3 - k, 1e-15, 1.0 - 1e-12, xtol=1e-15)
+    return hedstrom * (1.0 - 4.0 / 3.0 * xc + xc**4 / 3.0) / (8.0 * xc)
 
 
 def _no_flow(length):
@@ -71,6 +93,7 @@ def bingham_pipe_loss(q: float, d: float, rho: float, pv: float, yp: float, leng
 
     Laminar:   dp/dL = μp v / (1500 d²) + τy / (225 d)
     Turbulent: dp/dL = f ρ v² / (25.8 d)
+    Regime from the Hedstrom-number criterion (see module notes).
 
     Args:
         q: flow rate, gpm.
@@ -81,23 +104,24 @@ def bingham_pipe_loss(q: float, d: float, rho: float, pv: float, yp: float, leng
         length: pipe length, ft.
 
     Returns:
-        dict with velocity, apparent viscosity, Reynolds number, regime,
-        dp/dL (psi/ft) and dp (psi).
+        dict with velocity, apparent viscosity, Reynolds number, Hedstrom
+        number, critical Reynolds number, regime, dp/dL (psi/ft) and dp (psi).
     """
     if q <= 0:
         return _no_flow(length)
     v = pipe_velocity(q, d)
     mu_a = pv + 6.66 * yp * d / v
-    nre_lam = 928.0 * rho * v * d / mu_a
-    if nre_lam < 2100:
+    nre = 928.0 * rho * v * d / pv
+    he = 37100.0 * rho * yp * d * d / (pv * pv)
+    nre_c = critical_reynolds_bingham(he)
+    if nre < nre_c:
         grad = pv * v / (1500.0 * d * d) + yp / (225.0 * d)
-        regime, nre = "laminar", nre_lam
+        regime = "laminar"
     else:
-        nre = 928.0 * rho * v * d / pv
         grad = _blasius(nre) * rho * v * v / (25.8 * d)
         regime = "turbulent"
-    return {"velocity_ft_s": v, "mu_apparent_cp": mu_a, "NRe": nre, "regime": regime,
-            "dp_dL_psi_ft": grad, "dp_psi": grad * length}
+    return {"velocity_ft_s": v, "mu_apparent_cp": mu_a, "NRe": nre, "NHe": he, "NRe_critical": nre_c,
+            "regime": regime, "dp_dL_psi_ft": grad, "dp_psi": grad * length}
 
 
 @field_units(q="gpm", rho="ppg", pv="cP", length="ft")
@@ -108,6 +132,7 @@ def bingham_annulus_loss(q: float, d_hole: float, d_pipe: float, rho: float, pv:
 
     Laminar:   dp/dL = μp v / (1000 (d2-d1)²) + τy / (200 (d2-d1))
     Turbulent: dp/dL = f ρ v² / (21.1 (d2-d1))
+    Regime from the Hedstrom-number criterion (see module notes).
 
     Args:
         q: flow rate, gpm.
@@ -123,16 +148,17 @@ def bingham_annulus_loss(q: float, d_hole: float, d_pipe: float, rho: float, pv:
     v = annular_velocity(q, d_hole, d_pipe)
     dh = d_hole - d_pipe
     mu_a = pv + 5.0 * yp * dh / v
-    nre_lam = 757.0 * rho * v * dh / mu_a
-    if nre_lam < 2100:
+    nre = 757.0 * rho * v * dh / pv
+    he = 24700.0 * rho * yp * dh * dh / (pv * pv)
+    nre_c = critical_reynolds_bingham(he)
+    if nre < nre_c:
         grad = pv * v / (1000.0 * dh * dh) + yp / (200.0 * dh)
-        regime, nre = "laminar", nre_lam
+        regime = "laminar"
     else:
-        nre = 757.0 * rho * v * dh / pv
         grad = _blasius(nre) * rho * v * v / (21.1 * dh)
         regime = "turbulent"
-    return {"velocity_ft_s": v, "mu_apparent_cp": mu_a, "NRe": nre, "regime": regime,
-            "dp_dL_psi_ft": grad, "dp_psi": grad * length}
+    return {"velocity_ft_s": v, "mu_apparent_cp": mu_a, "NRe": nre, "NHe": he, "NRe_critical": nre_c,
+            "regime": regime, "dp_dL_psi_ft": grad, "dp_psi": grad * length}
 
 
 @field_units(rho="ppg", annular_loss="psi", depth="ft")

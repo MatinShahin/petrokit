@@ -184,3 +184,28 @@ def test_depth_match_finds_shift():
     res = pp.depth_match(z, gr, z, np.interp(z - 3.5, z, gr))
     assert res["shift_ft"] == pytest.approx(-3.5)
     assert res["correlation"] > 0.999
+
+
+# ---------------------------------------------------------------- Hagedorn-Brown in deviated wells
+def test_hagedorn_brown_inclination_projects_hydrostatic_term():
+    v = pr.hagedorn_brown_gradient(3, 5, 50, 5, 2, 0.015, 30, 2.441, 1500)
+    d30 = pr.hagedorn_brown_gradient(3, 5, 50, 5, 2, 0.015, 30, 2.441, 1500, angle_deg=30)
+    assert d30["dpdz_elev_psi_ft"] == pytest.approx(0.5 * v["dpdz_elev_psi_ft"])
+    assert d30["dpdz_fric_psi_ft"] == pytest.approx(v["dpdz_fric_psi_ft"])
+    assert pr.hagedorn_brown_gradient(3, 5, 50, 5, 2, 0.015, 30, 2.441, 1500, angle_deg=90) == v
+
+
+def test_hagedorn_brown_rejects_horizontal_and_downhill():
+    with pytest.raises(ValueError):
+        pr.hagedorn_brown_gradient(3, 5, 50, 5, 2, 0.015, 30, 2.441, 1500, angle_deg=0)
+
+
+@pytest.mark.parametrize("angle", [90, 60, 45])
+def test_deviated_traverse_hb_close_to_bb(angle):
+    w = dict(WELL, depth=12000)
+    hb = pr.tubing_pressure_traverse(q_oil=1200, method="hagedorn_brown", angle_deg=angle, **w)["pwf_psia"]
+    bb = pr.tubing_pressure_traverse(q_oil=1200, angle_deg=angle, **w)["pwf_psia"]
+    assert hb == pytest.approx(bb, rel=0.15)
+    if angle < 90:
+        vert = pr.tubing_pressure_traverse(q_oil=1200, method="hagedorn_brown", **w)["pwf_psia"]
+        assert hb < vert  # less hydrostatic head along an inclined path

@@ -151,3 +151,23 @@ def test_cement_volume_components():
 
 def test_cost_per_foot():
     assert d.cost_per_foot(20000, 1000, 50, 5, 10, 1000) == pytest.approx(85.0)
+
+
+# ---------------------------------------------------------------- Hedstrom / Hanks transition
+@pytest.mark.parametrize("he,rec", [(0.0, 2100), (1e4, 3300), (1e5, 6900), (1e6, 15500)])
+def test_hanks_critical_reynolds_matches_chart(he, rec):
+    assert d.critical_reynolds_bingham(he) == pytest.approx(rec, rel=0.07)
+
+
+def test_critical_reynolds_increases_with_hedstrom():
+    vals = [d.critical_reynolds_bingham(h) for h in (1e2, 1e3, 1e4, 1e5, 1e6)]
+    assert all(b > a for a, b in zip(vals, vals[1:]))
+
+
+def test_yield_stress_delays_turbulence():
+    # same flow: NRe above 2100, but a high-yield mud stays laminar per Hedstrom
+    out = d.bingham_annulus_loss(400, 8.5, 4.5, 12, 20, 15, 9000)
+    assert out["NRe"] > 2100 and out["regime"] == "laminar"
+    assert out["NRe_critical"] > out["NRe"]
+    # a much faster rate does become turbulent
+    assert d.bingham_annulus_loss(800, 8.5, 4.5, 12, 20, 15, 9000)["regime"] == "turbulent"

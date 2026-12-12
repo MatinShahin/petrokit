@@ -18,6 +18,7 @@ from .hydraulics import (
     bingham_annulus_loss,
     bingham_pipe_loss,
     bit_hydraulics,
+    critical_reynolds_bingham,
     ecd,
     newtonian_pipe_loss,
     nozzle_area,

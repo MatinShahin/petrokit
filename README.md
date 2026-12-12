@@ -8,7 +8,7 @@
 [![docs](https://github.com/matinshahin/petrokit/actions/workflows/docs.yml/badge.svg)](https://matinshahin.github.io/petrokit)
 ![python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![license](https://img.shields.io/badge/license-MIT-green)
-![MCP](https://img.shields.io/badge/MCP-209%20tools-orange)
+![MCP](https://img.shields.io/badge/MCP-210%20tools-orange)
 
 <img src="https://raw.githubusercontent.com/matinshahin/petrokit/main/assets/nodal.gif" width="760" alt="Nodal analysis as the reservoir depletes, computed with petrokit">
 
@@ -16,10 +16,10 @@
 
 ## Why petrokit
 
-- **Covers the whole lifecycle.** Six modules, 209 functions: fluid properties and simulator PVT tables, material balance, aquifers and depletion forecasts, nodal analysis with two multiphase correlations, gas lift and ESP design, casing design (uniaxial and triaxial), torque and drag, hole cleaning, well-test model matching (homogeneous, closed, dual porosity), and LAS interpretation.
+- **Covers the whole lifecycle.** Six modules, 210 functions: fluid properties and simulator PVT tables, material balance, aquifers and depletion forecasts, nodal analysis with two multiphase correlations, gas lift and ESP design, casing design (uniaxial and triaxial), torque and drag, hole cleaning, well-test model matching (homogeneous, closed, dual porosity), and LAS interpretation.
 - **Unit-safe.** Pass plain floats in oilfield units, or [pint](https://pint.readthedocs.io) quantities in any unit. Wrong dimensions raise an error instead of giving a silently wrong answer.
 - **Built for AI assistants.** `petrokit-mcp` serves every function as a Model Context Protocol tool, and a bundled Claude skill teaches the assistant how to use them. The assistant calls tested calculations instead of doing the arithmetic itself.
-- **Verifiable.** Every docstring states the equation, the reference and the unit of each argument. 160 tests check against published API casing ratings, van Everdingen-Hurst tables, exact geometric and analytical solutions, and round trips on synthetic well tests and logs.
+- **Verifiable.** Every docstring states the equation, the reference and the unit of each argument. 210+ tests check against published API casing ratings, van Everdingen-Hurst tables, exact geometric and analytical solutions, and round trips on synthetic well tests and logs.
 
 ## Modules
 
@@ -27,8 +27,8 @@
 |---|---|
 | `petrokit.pvt` | Pseudo-criticals (Sutton, Standing), Wichert-Aziz, z-factor (DAK, Hall-Yarborough), Bg, gas density, viscosity (LGE), cg; bubble point and Bo by Standing, Vasquez-Beggs, **Glaso, Petrosky-Farshad, Al-Marhoun**; undersaturated Bo and co, oil viscosity, oil density; McCain water Bw, **viscosity**, Osif compressibility; **black-oil tables exported as ECLIPSE PVTO / PVDG / PVTW**; **wet-gas gravity** by recombination |
 | `petrokit.reservoir` | OOIP/OGIP, radial flow, skin, PI, Vogel and composite IPR, Ei transient pressure, Havlena-Odeh, drive indices, p/z, **Campbell and Cole diagnostics**, aquifer influx (van Everdingen-Hurst infinite/finite, **Carter-Tracy**, Fetkovich, Schilthuis), Corey and **LET** relative permeability with **ECLIPSE SWOF / SGOF** export, fractional flow, Welge, Buckley-Leverett, **Dykstra-Parsons and Lorenz** heterogeneity, **Stiles** layered waterflood, **Muskat** solution-gas-drive forecast |
-| `petrokit.production` | Beggs-Brill and **Hagedorn-Brown** gradients, tubing traverse up or down with black-oil PVT, nodal analysis, Vogel, composite and **Fetkovich and Jones-Blount-Glaze IPR** (with future IPR), **dry-gas well BHP** (static and flowing), **continuous gas-lift design with unloading-valve spacing**, **ESP sizing**, chokes, Turner/Coleman liquid loading, Arps and **modified hyperbolic** decline, gas deliverability (back-pressure, LIT) |
-| `petrokit.drilling` | Hydrostatics, barite weight-up, kick analysis, **kill sheet**, **kick tolerance**, **surge and swab**, Bingham and power-law hydraulics, Fann rheology, ECD, bit hydraulics and nozzle optimisation, API 5C3 casing design, directional surveys, build-and-hold design, **torque and drag (soft string)**, **triaxial (von Mises) stress**, **cuttings transport (Moore)**, **Bourgoyne-Young ROP model and fitting**, cementing, cost per foot, d-exponent, Eaton pore pressure, fracture gradient |
+| `petrokit.production` | Beggs-Brill and **Hagedorn-Brown** (vertical and deviated) gradients, tubing traverse up or down with black-oil PVT, nodal analysis, Vogel, composite and **Fetkovich and Jones-Blount-Glaze IPR** (with future IPR), **dry-gas well BHP** (static and flowing), **continuous gas-lift design with unloading-valve spacing**, **ESP sizing**, chokes, Turner/Coleman liquid loading, Arps and **modified hyperbolic** decline, gas deliverability (back-pressure, LIT) |
+| `petrokit.drilling` | Hydrostatics, barite weight-up, kick analysis, **kill sheet**, **kick tolerance**, **surge and swab**, Bingham (Hedstrom-number transition) and power-law hydraulics, Fann rheology, ECD, bit hydraulics and nozzle optimisation, API 5C3 casing design, directional surveys, build-and-hold design, **torque and drag (soft string)**, **triaxial (von Mises) stress**, **cuttings transport (Moore)**, **Bourgoyne-Young ROP model and fitting**, cementing, cost per foot, d-exponent, Eaton pore pressure, fracture gradient |
 | `petrokit.well_test` | Semilog drawdown, Horner and MDH buildup, Bourdet derivative, storage-and-skin type curves, **closed-circle and dual-porosity (Warren-Root) models with automatic matching**, sealing-fault model, superposition, wellbore storage, Agarwal time, pseudo-pressure, **gas Horner in m(p)** |
 | `petrokit.petrophysics` | LAS reader, shale volume, porosity, Archie, Simandoux, Indonesia, Waxman-Smits and **dual-water** Sw, **depth matching**, **Pickett regression**, Rwa, Rw from SP, temperature correction, Timur and Coates permeability, quick-look with cutoffs and net pay |
 
@@ -114,7 +114,7 @@ Tools are named `<module>_<function>`, e.g. `production_nodal_analysis`, `drilli
 
 ## Accuracy and scope
 
-These are engineering correlations and analytical models, and each has a validity range, given in its docstring. Use them for screening, design checks and analysis, and confirm critical designs with your company's standards and software. Where a method is simplified (for example the Bingham-plastic turbulence criterion), the docstring says so.
+These are engineering correlations and analytical models, and each has a validity range, given in its docstring. Use them for screening, design checks and analysis, and confirm critical designs with your company's standards and software. Correlation choice matters: for example Beggs-Brill and Hagedorn-Brown typically differ by 5-20% on the same well, so compare both when the answer is close to a decision threshold.
 
 ## References
 
@@ -124,7 +124,7 @@ Methods follow their original papers and the standard texts, including McCain, *
 
 ```bash
 pip install -e ".[dev]"
-pytest                                # 160 tests
+pytest                                # 211 tests
 python scripts/make_gifs.py           # animations
 python scripts/build_notebooks.py     # notebooks
 python scripts/gen_skill_index.py     # refresh skill and docs function index

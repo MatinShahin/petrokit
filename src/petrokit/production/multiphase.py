@@ -242,7 +242,7 @@ def march_pressure(p_start: float, z_start: float, z_end: float, q_oil: float, g
     (z_end > z_start) or upward (z_end < z_start).
 
     ``method`` is ``"beggs_brill"`` (any inclination) or ``"hagedorn_brown"``
-    (vertical wells).
+    (upflow, vertical to moderately deviated; hydrostatic term projected with sin θ).
 
     Temperature is linear between T_wh at z = 0 and T_bh at ``total_depth``.
 
@@ -257,7 +257,7 @@ def march_pressure(p_start: float, z_start: float, z_end: float, q_oil: float, g
         st = _insitu(max(pp, 14.7), T, q_oil, q_water, gor, api, gamma_g, gamma_w, d_in, sigma)
         if method == "hagedorn_brown":
             return hagedorn_brown_gradient(st["vsl"], st["vsg"], st["rho_l"], st["rho_g"], st["mu_l"],
-                                           st["mu_g"], st["sigma"], d_in, max(pp, 14.7), roughness_in)
+                                           st["mu_g"], st["sigma"], d_in, max(pp, 14.7), roughness_in, angle_deg)
         return beggs_brill_gradient(st["vsl"], st["vsg"], st["rho_l"], st["rho_g"], st["mu_l"], st["mu_g"],
                                     st["sigma"], d_in, angle_deg, max(pp, 14.7), roughness_in)
 
@@ -279,9 +279,17 @@ def march_pressure(p_start: float, z_start: float, z_end: float, q_oil: float, g
 
 
 def hagedorn_brown_gradient(vsl: float, vsg: float, rho_l: float, rho_g: float, mu_l: float, mu_g: float,
-                            sigma: float, d_in: float, p: float = 1000.0, roughness_in: float = 0.0006) -> dict:
-    """Pressure gradient in vertical upflow, modified Hagedorn & Brown (1965)
-    with the Griffith (1961) bubble-flow correction.
+                            sigma: float, d_in: float, p: float = 1000.0, roughness_in: float = 0.0006,
+                            angle_deg: float = 90.0) -> dict:
+    """Pressure gradient in upflow, modified Hagedorn & Brown (1965) with the
+    Griffith (1961) bubble-flow correction.
+
+    Deviated wells: the correlation was developed for vertical wells. As in
+    common nodal-analysis practice, holdup and friction are computed along the
+    pipe and the hydrostatic term is projected with sin θ (θ from horizontal).
+    Use it from vertical down to about 30° from horizontal; for flatter, horizontal
+    or downhill pipe use :func:`beggs_brill_gradient`, which models inclination
+    in the holdup itself (a ``ValueError`` is raised below 0°).
 
     Holdup comes from the three Hagedorn-Brown charts, using the curve fits
     given in Guo, Lyons & Ghalambor, *Petroleum Production Engineering*:
@@ -292,16 +300,20 @@ def hagedorn_brown_gradient(vsl: float, vsg: float, rho_l: float, rho_g: float, 
     φ2 = NvG NL^0.38 / ND^2.14
     ψ  = (1.0886 - 69.9473 φ2 + 2334.3497 φ2² - 12896.683 φ2³) / (1 - 53.4401 φ2 + 1517.9369 φ2² - 8419.8115 φ2³)
 
-    Args: as :func:`beggs_brill_gradient` (vertical flow only).
+    Args: as :func:`beggs_brill_gradient`; ``angle_deg`` is the inclination from
+    horizontal (90 = vertical, must be > 0).
 
     Returns:
         dict with regime, holdup, friction factor and gradients, psi/ft.
     """
+    if angle_deg <= 0:
+        raise ValueError("Hagedorn-Brown is for upflow; use beggs_brill_gradient for horizontal or downhill pipe")
+    sin_t = math.sin(math.radians(angle_deg))
     d_ft = d_in / 12.0
     vm = vsl + vsg
     lam = vsl / vm
     if vsg <= 1e-12:
-        return beggs_brill_gradient(vsl, 0.0, rho_l, rho_g, mu_l, mu_g, sigma, d_in, 90.0, p, roughness_in)
+        return beggs_brill_gradient(vsl, 0.0, rho_l, rho_g, mu_l, mu_g, sigma, d_in, angle_deg, p, roughness_in)
     lb = max(1.071 - 0.2218 * vm * vm / d_ft, 0.13)
     if vsg / vm < lb:  # Griffith bubble flow
         vs = 0.8
@@ -311,7 +323,7 @@ def hagedorn_brown_gradient(vsl: float, vsg: float, rho_l: float, rho_g: float, 
         nre = 1488.0 * rho_l * vl * d_ft / mu_l
         f = _moody_rough(nre, roughness_in / d_in)
         rho_s = rho_l * hl + rho_g * (1 - hl)
-        el = rho_s / 144.0
+        el = rho_s * sin_t / 144.0
         fr = f * rho_l * vl * vl / (2.0 * G * d_ft) / 144.0
         return {"regime": regime, "holdup": hl, "f": f, "dpdz_elev_psi_ft": el, "dpdz_fric_psi_ft": fr,
                 "dpdz_total_psi_ft": el + fr}
@@ -333,7 +345,7 @@ def hagedorn_brown_gradient(vsl: float, vsg: float, rho_l: float, rho_g: float, 
     mu_s = mu_l**hl * mu_g ** (1 - hl)
     nre = 1488.0 * rho_n * vm * d_ft / mu_s
     f = _moody_rough(nre, roughness_in / d_in)
-    el = rho_s / 144.0
+    el = rho_s * sin_t / 144.0
     fr = f * rho_n**2 * vm * vm / (2.0 * G * rho_s * d_ft) / 144.0
     return {"regime": "Hagedorn-Brown", "holdup": hl, "f": f, "dpdz_elev_psi_ft": el, "dpdz_fric_psi_ft": fr,
             "dpdz_total_psi_ft": el + fr}

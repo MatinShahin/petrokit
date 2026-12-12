@@ -45,6 +45,7 @@ GENERAL = {
     "Et": "total expansion per STB, rb/STB (list)", "pv_injected": "pore volumes of water injected",
     "J": "productivity index, STB/d/psi", "tD": "dimensionless time", "reD": "dimensionless outer radius re/rw",
     "radii": "distances from the well, ft (list)",
+    "substeps": "sub-steps per input interval (pressure interpolated linearly)",
     # rates and time
     "q": "rate, STB/d (gpm in drilling tools; list for multi-rate tests)", "q_oil": "oil rate, STB/d", "q_bpd": "liquid rate, STB/d",
     "q_guess": "starting guess for the rate (iteration), Mscf/d", "q_limit": "economic-limit rate (same unit as qi)",

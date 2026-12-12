@@ -61,10 +61,10 @@
 - `fractional_flow(sw, mu_w, mu_o, swc, sor, krw_max, kro_max, nw, no)`: Water fractional flow (horizontal, no capillary pressure).
 - `gas_recovery_factor_volumetric(Bgi, Bga)`: Recovery factor of a volumetric (no water drive) gas reservoir.
 - `havlena_odeh_terms(p, Np, Rp, Bo, Rs, Bg, Boi, Rsi, Bgi, Wp, Bw, m, cw, cf, swi)`: Underground withdrawal F and expansion terms Eo, Eg, Ef,w for an oil
-- `influx_carter_tracy(times_days, pressures, k, porosity, mu_w, ct, re, h, theta_deg)`: Cumulative water influx, Carter & Tracy (1960) approximation of the
+- `influx_carter_tracy(times_days, pressures, k, porosity, mu_w, ct, re, h, theta_deg, substeps)`: Cumulative water influx, Carter & Tracy (1960) approximation of the
 - `influx_fetkovich(times_days, pressures, k, porosity, mu_w, ct, re, ra, h, theta_deg)`: Cumulative water influx, Fetkovich (1971) pseudo-steady-state aquifer.
 - `influx_schilthuis(times_days, pressures, C)`: Steady-state influx, Schilthuis (1936): We = C ∫ (pi - p) dt.
-- `influx_van_everdingen_hurst(times_days, pressures, k, porosity, mu_w, ct, re, h, theta_deg, reD)`: Cumulative water influx by superposition of pressure steps at the
+- `influx_van_everdingen_hurst(times_days, pressures, k, porosity, mu_w, ct, re, h, theta_deg, reD, substeps)`: Cumulative water influx by superposition of pressure steps at the
 - `let_relperm(sw, swc, sor, krw_max, kro_max, Lw, Ew, Tw, Lo, Eo, To)`: LET water-oil relative permeability.
 - `lorenz_coefficient(permeabilities, thicknesses, porosities)`: Lorenz coefficient from layer data (0 = homogeneous, 1 = maximum
 - `muskat_depletion(pi, p_end, T, api, gamma_g, Rsb, swi, sgc, krg_max, kro_max, ng, no, sorg, n_steps)`: Muskat (1945) prediction of a solution-gas-drive reservoir below the
@@ -111,7 +111,7 @@
 - `gas_rate_radial_pss(k, h, p_avg, pwf, T, mu_avg, z_avg, re, rw, skin, D, q_guess)`: Pseudo-steady-state gas rate with the pressure-squared approach, Mscf/d.
 - `gas_well_flowing_bhp(p_wh, q_gas, md, tvd, d_in, gamma_g, T_wh, T_bh, roughness_in)`: Flowing bottom-hole pressure of a dry-gas well, average temperature and
 - `gas_well_static_bhp(p_wh, tvd, gamma_g, T_wh, T_bh)`: Static bottom-hole pressure of a gas well, average temperature and
-- `hagedorn_brown_gradient(vsl, vsg, rho_l, rho_g, mu_l, mu_g, sigma, d_in, p, roughness_in)`: Pressure gradient in vertical upflow, modified Hagedorn & Brown (1965)
+- `hagedorn_brown_gradient(vsl, vsg, rho_l, rho_g, mu_l, mu_g, sigma, d_in, p, roughness_in, angle_deg)`: Pressure gradient in upflow, modified Hagedorn & Brown (1965) with the
 - `hazen_williams_friction(q_bpd, d_in, C)`: Tubing friction head for water-like liquid, ft per 1000 ft (Hazen-Williams).
 - `ipr_curve(p_avg, J, pb, n_points)`: Composite IPR curve, for plotting. Returns ``{"pwf": [...], "q": [...]}``.
 - `ipr_pwf(q, p_avg, J, pb)`: Flowing bottom-hole pressure for a rate on a composite IPR, psia.
@@ -146,6 +146,7 @@
 - `collapse_rating(od, wall, grade)`: API 5C3 minimum collapse resistance, with the governing regime.
 - `corrected_d_exponent(d, normal_gradient_ppg, mud_density_ppg)`: Mud-weight-corrected d-exponent, dc = d · (ρn / ρe).
 - `cost_per_foot(bit_cost, rig_cost_per_hr, rotating_hr, connection_hr, trip_hr, footage_ft)`: Drilling cost per foot, Cf = [Cb + Cr (tb + tc + tt)] / ΔD.
+- `critical_reynolds_bingham(hedstrom)`: Critical Reynolds number of a Bingham plastic from the Hedstrom number
 - `cuttings_slip_velocity(q, d_hole, d_pipe, rho_mud, n, K, cutting_diameter_in, rho_cuttings)`: Cuttings slip velocity and transport ratio, Moore's correlation.
 - `d_exponent(rop_ft_hr, rpm, wob_klbf, bit_diameter_in)`: Drilling exponent d (Jorden & Shirley, 1966).
 - `displacement_volume(casing_id_in, depth_to_float_collar_ft)`: Displacement volume to bump the plug, bbl.
