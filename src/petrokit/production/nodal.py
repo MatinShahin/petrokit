@@ -111,3 +111,25 @@ def fetkovich_ipr_rate(pwf: float, p_avg: float, C: float, n: float, p_avg_futur
 def vogel_future_qmax(qmax_present: float, p_avg_present: float, p_avg_future: float) -> float:
     """Future Vogel AOF by Fetkovich's approximation, qmax,f = qmax,p (p̄f/p̄p)³."""
     return qmax_present * (p_avg_future / p_avg_present) ** 3
+
+
+def jones_blount_glaze_fit(p_avg: float, pwf: list[float], q: list[float]) -> dict:
+    """Fit the Jones, Blount & Glaze (1976) IPR (p̄ - pwf)/q = C + D q to a
+    multi-rate test. C is the laminar (Darcy) coefficient, D the turbulence
+    coefficient; a large D/C points to completion damage from non-Darcy flow.
+
+    Returns ``{"C", "D", "AOF", "turbulence_fraction_at_max_rate"}``.
+    """
+    q = np.asarray(q, float)
+    y = (p_avg - np.asarray(pwf, float)) / q
+    D, C = np.polyfit(q, y, 1)
+    aof = (-C + math.sqrt(C * C + 4 * D * p_avg)) / (2 * D) if D > 0 else p_avg / C
+    qm = q.max()
+    return {"C": float(C), "D": float(D), "AOF": float(aof),
+            "turbulence_fraction_at_max_rate": float(D * qm / (C + D * qm))}
+
+
+def jones_blount_glaze_rate(pwf: float, p_avg: float, C: float, D: float) -> float:
+    """Rate from the Jones-Blount-Glaze IPR (positive root of D q² + C q - Δp = 0)."""
+    dp = p_avg - pwf
+    return (-C + math.sqrt(C * C + 4 * D * dp)) / (2 * D) if D > 0 else dp / C

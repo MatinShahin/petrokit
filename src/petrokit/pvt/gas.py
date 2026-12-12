@@ -285,3 +285,19 @@ def gas_properties(p: float, T: float, gamma_g: float, y_h2s: float = 0.0, y_co2
         "viscosity_cp": gas_viscosity_lge(p, T, gamma_g, z),
         "cg_1_psi": gas_compressibility(p, T, gamma_g, y_h2s, y_co2),
     }
+
+
+def wet_gas_gravity(gamma_g_sep: float, R_scf_STB: float, api: float) -> float:
+    """Reservoir (wet) gas gravity from separator gas and condensate,
+    recombination formula (Craft & Hawkins; McCain).
+
+    γw = (R γg + 4600 γo) / (R + 133300 γo / Mo), Mo = 5954 / (API - 8.811)
+
+    Args:
+        gamma_g_sep: separator gas gravity.
+        R_scf_STB: producing gas-condensate ratio, scf/STB.
+        api: condensate gravity, °API.
+    """
+    go = 141.5 / (api + 131.5)
+    mo = 5954.0 / (api - 8.811)
+    return (R_scf_STB * gamma_g_sep + 4600.0 * go) / (R_scf_STB + 133300.0 * go / mo)

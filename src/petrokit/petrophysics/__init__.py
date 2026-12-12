@@ -3,6 +3,8 @@ Well Log Analysis*)."""
 from .core import (
     archie_sw,
     bulk_volume_water,
+    depth_match,
+    dual_water_sw,
     effective_porosity,
     formation_temperature,
     gamma_ray_index,

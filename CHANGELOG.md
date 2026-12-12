@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.0 (2026-12-12)
+
+### Added
+- **Production:** Hagedorn-Brown vertical multiphase correlation with Griffith bubble-flow correction (`method="hagedorn_brown"` in the traverse, nodal and gas-lift functions that march pressure); Jones-Blount-Glaze IPR fit and rate; gas-lift unloading-valve spacing.
+- **PVT:** wet-gas (reservoir) gravity by recombination.
+- **Reservoir:** Stiles layered-waterflood performance; Muskat solution-gas-drive prediction with petrokit PVT and Corey gas-oil relative permeability.
+- **Well testing:** general model with storage and skin for infinite, closed-circle and Warren-Root dual-porosity reservoirs (`pwd_model`, `model_pressure`) and automatic non-linear matching of k, skin, C, re, ω and λ (`fit_model`).
+- **Drilling:** Moore cuttings slip velocity and transport ratio; Bourgoyne-Young ROP model and coefficient fitting; triaxial (von Mises) pipe stress with Lamé solution.
+- **Petrophysics:** dual-water saturation; correlation-based depth matching.
+- 16 new MCP tools (209 total); 20 new tests (160 total); new notebook sections.
+
 ## 0.3.0 (2026-12-12)
 
 ### Added

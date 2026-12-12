@@ -3,15 +3,16 @@
 ## Done
 - **v0.1** core PVT, reservoir, drilling; units; MCP; skill.
 - **v0.2** production, well testing and petrophysics modules; casing, surveys, power law, aquifers.
+- **v0.4** Hagedorn-Brown, JBG IPR, gas-lift valve spacing, wet-gas gravity; Stiles, Muskat; closed and dual-porosity well-test models with matching; cuttings transport, Bourgoyne-Young, triaxial stress; dual water, depth matching.
 - **v0.3** regional PVT correlations and simulator tables; Carter-Tracy, LET, SWOF/SGOF, heterogeneity; gas-well BHP, gas lift, ESP, Fetkovich IPR, modified hyperbolic; type-curve matching, faults, gas Horner; kill sheet, kick tolerance, surge/swab, torque and drag; Pickett, Waxman-Smits.
 
-## v0.4: next
-- **PVT:** McCain oil density; gas condensate wet-gas gravity; gas solubility in water.
-- **Production:** Hagedorn-Brown and Gray correlations, gas-lift unloading valve spacing, rod-pump design (API RP 11L), Jones-Blount-Glaze IPR, Duns-Ros flow map, type-curve DCA.
-- **Reservoir:** Stiles method, Schilthuis/Tarner/Muskat predictions.
-- **Well testing:** closed and channel boundaries, dual porosity, deconvolution, interference tests.
-- **Drilling:** Herschel-Bulkley hydraulics, cuttings transport and hole cleaning, stiff-string torque and drag, Bourgoyne-Young ROP model, triaxial casing design.
-- **Petrophysics:** Hingle plot, dual water, NMR permeability, multi-mineral solver, depth matching.
+## v0.5: next
+- **PVT:** McCain oil density; gas solubility in water; EOS (Peng-Robinson) flash.
+- **Production:** Gray correlation for gas-condensate wells, rod-pump design (API RP 11L), Duns-Ros flow map, type-curve DCA.
+- **Reservoir:** Tarner prediction, gas-cap and water-drive forecasts.
+- **Well testing:** channel and rectangular boundaries, horizontal wells, fractured wells, deconvolution, interference tests.
+- **Drilling:** Herschel-Bulkley hydraulics, stiff-string torque and drag, buckling, wellbore stability.
+- **Petrophysics:** Hingle plot, NMR permeability, multi-mineral solver, facies clustering.
 
 ## v0.5: workflows and apps
 - `petrokit.workflows`: full well screening from logs to rates in one call

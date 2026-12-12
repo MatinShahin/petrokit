@@ -70,7 +70,11 @@ AHMED = [
     "md:## 9. Relative permeability tables for the simulator",
     "print(res.eclipse_swof(res.swof_table(swc=0.2, sor=0.25, nw=2.5, no=2.0, n_rows=10, pc_max=4)))\nprint(res.eclipse_sgof(res.sgof_table(swc=0.2, sgc=0.05, sorg=0.15, n_rows=8)))",
     "md:## 10. Heterogeneity: Dykstra-Parsons and Lorenz",
-    "k_layers = [320, 150, 85, 40, 18, 7]\nh_layers = [8, 12, 10, 15, 9, 6]\nprint('V =', round(res.dykstra_parsons_coefficient(k_layers), 3), '  Lorenz =', round(res.lorenz_coefficient(k_layers, h_layers), 3))"
+    "k_layers = [320, 150, 85, 40, 18, 7]\nh_layers = [8, 12, 10, 15, 9, 6]\nprint('V =', round(res.dykstra_parsons_coefficient(k_layers), 3), '  Lorenz =', round(res.lorenz_coefficient(k_layers, h_layers), 3))",
+    "md:## 11. Stiles layered waterflood",
+    "st = res.stiles_waterflood(k_layers, h_layers, mobility_ratio_factor=2.0, swi=0.25, sor=0.25)\nfor k, rf, fw in zip(st['layer_k_md'], st['recovery_factor_OOIP'], st['water_cut']):\n    print(f'layer {k:5.0f} md broken through: RF {rf:.3f}, water cut {fw:.3f}')",
+    "md:## 12. Muskat prediction of solution-gas drive",
+    "from petrokit import pvt as _pvt\npb = _pvt.bubble_point_standing(650, 0.75, 35, 200)\nmk = res.muskat_depletion(pi=pb, p_end=500, T=200, api=35, gamma_g=0.75, Rsb=650, swi=0.25, n_steps=40)\nfig, ax = plt.subplots(1, 2, figsize=(10, 3.6))\nax[0].plot(mk['p_psia'], mk['Np_over_N']); ax[0].invert_xaxis(); ax[0].set_xlabel('p, psia'); ax[0].set_ylabel('Np/N')\nax[1].plot(mk['p_psia'], mk['GOR_scf_STB']); ax[1].invert_xaxis(); ax[1].set_xlabel('p, psia'); ax[1].set_ylabel('GOR, scf/STB')\nplt.tight_layout(); plt.show()\nprint(f\"recovery at 500 psia: {mk['Np_over_N'][-1]:.1%}\")"
 ]
 
 ADE = [
@@ -105,7 +109,11 @@ ADE = [
     "md:## 11. Kick tolerance and surge/swab",
     "print(dr.kick_tolerance(shoe_tvd=6000, well_tvd=11200, frac_gradient_ppg=15.2, mud_ppg=11.0, kick_intensity_ppg=0.5, hole_diameter_in=8.5, pipe_od_in=5))\nprint(dr.surge_swab_pressure(pipe_speed_ft_min=90, d_hole=8.5, d_pipe_od=5, d_pipe_id=4.276, rho=11, pv=22, yp=14, length=11000, depth_tvd=11200))",
     "md:## 12. Torque and drag along the survey (soft string)",
-    "md = [0, 2000, 2300, 2600, 2900, 3200, 3500, 4500, 6000]\nfor mode in ('pickup', 'slackoff', 'rotating'):\n    r = dr.torque_drag(md, [0, 0, 6, 12, 18, 24, 28, 28, 28], [0, 0, 40, 41, 42, 42, 43, 43, 43], pipe_weight_lb_ft=21.9, pipe_od_in=6.5, mud_ppg=11, friction_factor=0.25, mode=mode)\n    print(f\"{mode:9s} hook load {r['hook_load_lbf']:8.0f} lbf   torque {r['surface_torque_ftlbf']:6.0f} ft-lbf\")"
+    "md = [0, 2000, 2300, 2600, 2900, 3200, 3500, 4500, 6000]\nfor mode in ('pickup', 'slackoff', 'rotating'):\n    r = dr.torque_drag(md, [0, 0, 6, 12, 18, 24, 28, 28, 28], [0, 0, 40, 41, 42, 42, 43, 43, 43], pipe_weight_lb_ft=21.9, pipe_od_in=6.5, mud_ppg=11, friction_factor=0.25, mode=mode)\n    print(f\"{mode:9s} hook load {r['hook_load_lbf']:8.0f} lbf   torque {r['surface_torque_ftlbf']:6.0f} ft-lbf\")",
+    "md:## 13. Hole cleaning (Moore slip velocity)",
+    "f = dr.fann_rheology(60, 40)\nfor q, dh in ((420, 8.5), (650, 12.25), (900, 17.5)):\n    c = dr.cuttings_slip_velocity(q, dh, 5.0, 10.5, f['n'], f['K_eqcp'])\n    print(f\"{dh:5.2f} in hole, {q} gpm: transport ratio {c['transport_ratio']:.2f}\")",
+    "md:## 14. Triaxial check of the production casing",
+    "tri = dr.triaxial_stress(od=7.0, wall=0.362, p_internal=6500, p_external=3000, axial_force_lbf=250000, yield_psi=80000)\nprint('VME inner wall:', round(tri['inner']['vme_psi']), 'psi;  triaxial SF:', round(tri['SF_triaxial'], 2))"
 ]
 
 PRODUCTION = [
@@ -130,7 +138,13 @@ PRODUCTION = [
     "md:## 9. ESP sizing (total dynamic head)",
     "pr.esp_design(q_liquid=2000, p_avg=2500, J=3.0, pump_depth=6500, perf_depth=7000, p_wh=150, fluid_sg=1.03, tubing_id_in=2.992, head_per_stage_ft=25, hp_per_stage=0.25)",
     "md:## 10. Modified hyperbolic decline for a tight well",
-    "tt = np.linspace(0, 365 * 20, 400)\nplt.semilogy(tt / 365, pr.modified_hyperbolic_rate(tt, 1000, 0.01, 1.3, 0.0002), label='modified hyperbolic')\nplt.semilogy(tt / 365, pr.arps_rate(tt, 1000, 0.01, 1.3), '--', label='pure hyperbolic b=1.3')\nplt.xlabel('years'); plt.ylabel('STB/d'); plt.legend(); plt.show()\nprint('20-yr cumulative, MSTB:', round(pr.modified_hyperbolic_cumulative(7300, 1000, 0.01, 1.3, 0.0002) / 1e3))"
+    "tt = np.linspace(0, 365 * 20, 400)\nplt.semilogy(tt / 365, pr.modified_hyperbolic_rate(tt, 1000, 0.01, 1.3, 0.0002), label='modified hyperbolic')\nplt.semilogy(tt / 365, pr.arps_rate(tt, 1000, 0.01, 1.3), '--', label='pure hyperbolic b=1.3')\nplt.xlabel('years'); plt.ylabel('STB/d'); plt.legend(); plt.show()\nprint('20-yr cumulative, MSTB:', round(pr.modified_hyperbolic_cumulative(7300, 1000, 0.01, 1.3, 0.0002) / 1e3))",
+    "md:## 11. Hagedorn-Brown vs Beggs-Brill",
+    "for q in (300, 1200, 3000):\n    bb = pr.tubing_pressure_traverse(q_oil=q, **well)['pwf_psia']\n    hb = pr.tubing_pressure_traverse(q_oil=q, method='hagedorn_brown', **well)['pwf_psia']\n    print(f'{q:5d} STB/d   Beggs-Brill {bb:6.0f} psia   Hagedorn-Brown {hb:6.0f} psia')",
+    "md:## 12. Unloading-valve spacing for the gas-lift design",
+    "v = pr.gas_lift_valve_spacing(p_kickoff_surface=1100, p_wh=150, kill_fluid_gradient=0.465, unloading_gradient=0.12, injection_depth=g['injection_depth_ft'])\nfor i, (z, pc, pt) in enumerate(zip(v['valve_depths_ft'], v['casing_pressures_psia'], v['tubing_pressures_psia']), 1):\n    print(f'valve {i}: {z:6.0f} ft   casing {pc:6.0f} psia   tubing {pt:6.0f} psia')",
+    "md:## 13. Jones-Blount-Glaze: is the completion causing turbulence?",
+    "print(pr.jones_blount_glaze_fit(3000, [2780, 2520, 2160], [420, 790, 1180]))"
 ]
 
 WELL_TEST = [
@@ -146,7 +160,9 @@ WELL_TEST = [
     "md:## Automatic type-curve match (wellbore storage + skin)\nA drawdown with storage, matched by non-linear regression of k, skin and C.",
     "kw = dict(q=500, mu=1.0, Bo=1.2, h=50, porosity=0.15, ct=1e-5, rw=0.3)\nt = np.geomspace(0.001, 100, 60)\ndp = np.array(wt.wbs_skin_pressure(t, k=25, skin=3, C=0.02, **kw)) * np.exp(rng.normal(0, 0.01, t.size))\nfit = wt.fit_wbs_skin(t, dp, **kw)\nprint({k: round(v, 4) for k, v in fit.items() if k != 'dp_model'})\nplt.loglog(t, dp, 'o', ms=3, label='data'); plt.loglog(t, fit['dp_model'], label='match'); plt.xlabel('h'); plt.ylabel('Δp, psi'); plt.legend(); plt.show()",
     "md:## Sealing fault: the semilog slope doubles",
-    "tt = np.geomspace(0.01, 1000, 80)\np_f = [wt.pressure_with_sealing_fault(x, q=500, pi=4000, mu=1, Bo=1.2, k=50, h=40, porosity=0.2, ct=1e-5, rw=0.3, fault_distance=300) for x in tt]\nplt.semilogx(tt, p_f); plt.xlabel('h'); plt.ylabel('pwf, psia'); plt.title('Drawdown near a fault 300 ft away'); plt.show()"
+    "tt = np.geomspace(0.01, 1000, 80)\np_f = [wt.pressure_with_sealing_fault(x, q=500, pi=4000, mu=1, Bo=1.2, k=50, h=40, porosity=0.2, ct=1e-5, rw=0.3, fault_distance=300) for x in tt]\nplt.semilogx(tt, p_f); plt.xlabel('h'); plt.ylabel('pwf, psia'); plt.title('Drawdown near a fault 300 ft away'); plt.show()",
+    "md:## Closed reservoir and dual porosity: model and automatic match",
+    "tt = np.geomspace(0.01, 2000, 60)\ndp_c = wt.model_pressure(tt, k=30, skin=2, C=0.01, model='closed_circle', re=1500, **kw)\nfc = wt.fit_model(tt, dp_c, model='closed_circle', re0=800, **kw)\nprint({k: round(v, 4) for k, v in fc.items() if isinstance(v, float)})\ndp_d = wt.model_pressure(tt, k=30, skin=1, C=0.005, model='dual_porosity', omega=0.05, lam=1e-6, **kw)\nfd = wt.fit_model(tt, dp_d, model='dual_porosity', **kw)\nprint({k: (round(v, 4) if v > 1e-3 else v) for k, v in fd.items() if isinstance(v, float)})\nfor y, lab in ((dp_c, 'closed circle'), (dp_d, 'dual porosity')):\n    der = wt.bourdet_derivative(tt, y)['derivative']\n    plt.loglog(tt, der, label=lab + \" (derivative)\")\nplt.xlabel('h'); plt.ylabel('psi'); plt.legend(); plt.title('Diagnostic derivative signatures'); plt.show()"
 ]
 
 PETRO = [
@@ -161,7 +177,9 @@ PETRO = [
     "md:## Pickett regression: m and Rw\nPickett needs a water zone with a spread of porosity; the synthetic sand above has nearly constant porosity, so we use a separate synthetic water-bearing interval (Rw = 0.045, m = 2.15).",
     "phi_w = np.random.default_rng(5).uniform(0.08, 0.30, 40)\nrt_w = 0.045 / phi_w**2.15 * np.exp(np.random.default_rng(6).normal(0, 0.05, 40))\nprint(pp.pickett_fit(rt_w, phi_w))",
     "md:## Waxman-Smits (clay-bound conductivity)",
-    "B = pp.juhasz_b(temp_c=85, rw=0.05)\nfor qv in (0.0, 0.1, 0.3):\n    print(f'Qv={qv}: Sw = {pp.waxman_smits_sw(rt=20, phi=0.2, rw=0.05, qv=qv, B=B):.3f}')"
+    "B = pp.juhasz_b(temp_c=85, rw=0.05)\nfor qv in (0.0, 0.1, 0.3):\n    print(f'Qv={qv}: Sw = {pp.waxman_smits_sw(rt=20, phi=0.2, rw=0.05, qv=qv, B=B):.3f}')",
+    "md:## Dual-water saturation and depth matching",
+    "print('dual water Swt:', round(pp.dual_water_sw(rt=12, phi_t=0.22, rw=0.05, rwb=0.25, swb=0.15), 3))\nshifted = np.interp(z - 2.5, z, np.nan_to_num(np.array(c['GR'], float)))\nprint(pp.depth_match(z, np.nan_to_num(np.array(c['GR'], float)), z, shifted, max_shift=10))"
 ]
 
 if __name__ == "__main__":

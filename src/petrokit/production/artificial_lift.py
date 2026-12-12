@@ -169,3 +169,73 @@ def esp_design(q_liquid: float, p_avg: float, J: float, pump_depth: float, perf_
             "submergence_ft": pump_depth - fluid_level, "friction_head_ft": friction,
             "wellhead_head_ft": wh_head, "TDH_ft": tdh, "stages": stages,
             "brake_hp": stages * hp_per_stage * fluid_sg}
+
+
+def gas_lift_valve_spacing(p_kickoff_surface: float, p_wh: float, kill_fluid_gradient: float,
+                           unloading_gradient: float, injection_depth: float, gamma_inj: float = 0.65,
+                           T_avg: float = 150.0, casing_drop_per_valve: float = 25.0,
+                           safety_dp: float = 50.0, min_spacing: float = 250.0, max_valves: int = 15) -> dict:
+    """Unloading-valve depths for continuous gas lift, graphical design done
+    analytically (Brown; Guo et al., gas-lift chapter).
+
+    The first valve sits where the kick-off casing pressure balances the kill
+    fluid column with the wellhead pressure on top of it. Each lower valve is
+    placed where the casing pressure (reduced by ``casing_drop_per_valve`` per
+    valve and a ``safety_dp`` margin) can push the kill fluid down from the
+    tubing pressure at the valve above, which lies on the unloading gradient
+    line from the wellhead.
+
+    Args:
+        p_kickoff_surface: surface kick-off (available) injection pressure, psia.
+        p_wh: flowing wellhead pressure, psia.
+        kill_fluid_gradient: static gradient of the kill / completion fluid, psi/ft.
+        unloading_gradient: design flowing gradient in the tubing above the valves, psi/ft.
+        injection_depth: operating-valve depth from the design, ft.
+        gamma_inj: injection gas gravity.
+        T_avg: average temperature, °F (gas column weight).
+        casing_drop_per_valve: casing-pressure decrease from one valve to the next, psi.
+        safety_dp: design margin, psi.
+        min_spacing: smallest allowed spacing, ft.
+        max_valves: limit on the number of valves.
+
+    Returns:
+        ``{"valve_depths_ft": [...], "casing_pressures_psia": [...],
+        "tubing_pressures_psia": [...], "reaches_injection_depth": bool}``
+    """
+    depths, pcs, pts = [], [], []
+    pc_surf = p_kickoff_surface - safety_dp
+    # valve 1: pc(D) = p_wh + G_kill · D  (solve with the gas column)
+    d = (pc_surf - p_wh) / kill_fluid_gradient
+    for _ in range(30):
+        d_new = (gas_column_pressure(pc_surf, d, gamma_inj, T_avg) - p_wh) / kill_fluid_gradient
+        if abs(d_new - d) < 0.5:
+            break
+        d = d_new
+    i = 0
+    while d < injection_depth and i < max_valves:
+        depths.append(d)
+        pc = gas_column_pressure(pc_surf - i * casing_drop_per_valve, d, gamma_inj, T_avg)
+        pt = p_wh + unloading_gradient * d
+        pcs.append(pc)
+        pts.append(pt)
+        i += 1
+        pc_next_surf = pc_surf - i * casing_drop_per_valve
+        step = (pc - casing_drop_per_valve - pt) / kill_fluid_gradient
+        if step < min_spacing:
+            step = min_spacing
+        d = d + step
+        # refine with the gas column at the new depth
+        for _ in range(20):
+            pcd = gas_column_pressure(pc_next_surf, d, gamma_inj, T_avg)
+            d_new = depths[-1] + (pcd - pt) / kill_fluid_gradient
+            d_new = max(d_new, depths[-1] + min_spacing)
+            if abs(d_new - d) < 0.5:
+                break
+            d = d_new
+    reached = bool(depths) and (d >= injection_depth or depths[-1] >= injection_depth)
+    if reached and (not depths or depths[-1] < injection_depth):
+        depths.append(injection_depth)
+        pcs.append(gas_column_pressure(pc_surf - i * casing_drop_per_valve, injection_depth, gamma_inj, T_avg))
+        pts.append(p_wh + unloading_gradient * injection_depth)
+    return {"valve_depths_ft": depths, "casing_pressures_psia": pcs, "tubing_pressures_psia": pts,
+            "reaches_injection_depth": reached}

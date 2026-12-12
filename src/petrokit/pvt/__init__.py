@@ -7,6 +7,7 @@ from .gas import (
     gas_viscosity_lge,
     pseudocritical_standing,
     pseudocritical_sutton,
+    wet_gas_gravity,
     wichert_aziz,
     z_factor,
     z_factor_dak,

@@ -240,3 +240,74 @@ def waxman_smits_sw(rt, phi, rw: float, qv, B: float, a: float = 1.0, m_star: fl
         else:
             out[idx] = brentq(g, 1e-4, 1.0)
     return _out(out)
+
+
+
+def dual_water_sw(rt, phi_t, rw: float, rwb: float, swb, a: float = 1.0, m: float = 2.0, n: float = 2.0):
+    """Dual-water model (Clavier, Coates & Dumanoir, 1984) total water
+    saturation, solved numerically; clipped to [swb, 1].
+
+    1/Rt = φt^m Swt^n / a · [1/Rw + (Swb/Swt)(1/Rwb - 1/Rw)]
+
+    Args:
+        rt: true resistivity, ohm·m.
+        phi_t: total porosity.
+        rw: free-water resistivity, ohm·m.
+        rwb: bound-water resistivity (from a pure shale), ohm·m.
+        swb: bound-water saturation (fraction of total porosity).
+        a, m, n: Archie parameters.
+
+    Returns:
+        total water saturation Swt (effective Swe = (Swt - Swb)/(1 - Swb)).
+    """
+    from scipy.optimize import brentq
+
+    rt, phi, swb = np.broadcast_arrays(_a(rt), _a(phi_t), _a(swb))
+    out = np.empty(rt.shape)
+    for idx in np.ndindex(rt.shape):
+        f = phi[idx] ** m / a
+        sb = float(swb[idx])
+
+        def g(sw):
+            return f * sw**n * (1.0 / rw + sb / sw * (1.0 / rwb - 1.0 / rw)) - 1.0 / rt[idx]
+
+        lo = max(sb, 1e-4)
+        if g(1.0) <= 0:
+            out[idx] = 1.0
+        elif g(lo) >= 0:
+            out[idx] = lo
+        else:
+            out[idx] = brentq(g, lo, 1.0)
+    return _out(out)
+
+
+def depth_match(ref_depth, ref_curve, depth, curve, max_shift: float = 20.0, step: float | None = None) -> dict:
+    """Bulk depth shift that best aligns ``curve`` to ``ref_curve`` (e.g. a
+    repeat or LWD GR to the wireline GR), by maximising the correlation
+    coefficient over shifts in [-max_shift, max_shift].
+
+    Args:
+        ref_depth, ref_curve: reference log.
+        depth, curve: log to shift (same units).
+        max_shift: largest shift tested, ft.
+        step: shift increment (default: reference sampling).
+
+    Returns:
+        ``{"shift_ft", "correlation"}``; add ``shift_ft`` to ``depth``.
+    """
+    rd, rc, d, c = (np.asarray(x, float) for x in (ref_depth, ref_curve, depth, curve))
+    ok = np.isfinite(rc)
+    rd, rc = rd[ok], rc[ok]
+    ok2 = np.isfinite(c)
+    d, c = d[ok2], c[ok2]
+    step = step or float(np.median(np.diff(rd)))
+    best = (0.0, -2.0)
+    for sh in np.arange(-max_shift, max_shift + step / 2, step):
+        moved = np.interp(rd, d + sh, c, left=np.nan, right=np.nan)
+        m = np.isfinite(moved)
+        if m.sum() < 10:
+            continue
+        r = np.corrcoef(rc[m], moved[m])[0, 1]
+        if r > best[1]:
+            best = (float(sh), float(r))
+    return {"shift_ft": best[0], "correlation": best[1]}

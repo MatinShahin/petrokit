@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "petrokit"
-version = "0.3.0"
+version = "0.4.0"
 description = "Petroleum engineering toolkit: PVT, reservoir, production, drilling, well testing and petrophysics. Unit-safe, tested, with an MCP server and a Claude skill."
 readme = "README.md"
 license = { text = "MIT" }

@@ -32,6 +32,7 @@ from .material_balance import (
     ooip_havlena_odeh,
     p_over_z_ogip,
 )
+from .prediction import muskat_depletion, stiles_waterflood
 from .relperm import eclipse_sgof, eclipse_swof, let_relperm, sgof_table, swof_table
 from .volumetrics import gas_recovery_factor_volumetric, ogip, ooip
 

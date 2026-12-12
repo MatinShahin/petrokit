@@ -13,7 +13,10 @@ from .analysis import (
 from .gas import gas_horner_analysis, gas_rate_pseudo_pressure, pseudo_pressure, pseudo_pressure_table
 from .models import (
     fault_distance_from_slope_change,
+    fit_model,
     fit_wbs_skin,
+    model_pressure,
+    pwd_model,
     pressure_with_sealing_fault,
     pwd_wbs_skin,
     wbs_skin_pressure,

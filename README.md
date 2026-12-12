@@ -8,7 +8,7 @@
 [![docs](https://github.com/matinshahin/petrokit/actions/workflows/docs.yml/badge.svg)](https://matinshahin.github.io/petrokit)
 ![python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![license](https://img.shields.io/badge/license-MIT-green)
-![MCP](https://img.shields.io/badge/MCP-193%20tools-orange)
+![MCP](https://img.shields.io/badge/MCP-209%20tools-orange)
 
 <img src="https://raw.githubusercontent.com/matinshahin/petrokit/main/assets/nodal.gif" width="760" alt="Nodal analysis as the reservoir depletes, computed with petrokit">
 
@@ -16,21 +16,21 @@
 
 ## Why petrokit
 
-- **Covers the whole lifecycle.** Six modules, 193 functions: fluid properties and simulator PVT tables, material balance and aquifers, nodal analysis and artificial lift, casing design and torque and drag, type-curve matching, and LAS interpretation.
+- **Covers the whole lifecycle.** Six modules, 209 functions: fluid properties and simulator PVT tables, material balance, aquifers and depletion forecasts, nodal analysis with two multiphase correlations, gas lift and ESP design, casing design (uniaxial and triaxial), torque and drag, hole cleaning, well-test model matching (homogeneous, closed, dual porosity), and LAS interpretation.
 - **Unit-safe.** Pass plain floats in oilfield units, or [pint](https://pint.readthedocs.io) quantities in any unit. Wrong dimensions raise an error instead of giving a silently wrong answer.
 - **Built for AI assistants.** `petrokit-mcp` serves every function as a Model Context Protocol tool, and a bundled Claude skill teaches the assistant how to use them. The assistant calls tested calculations instead of doing the arithmetic itself.
-- **Verifiable.** Every docstring states the equation, the reference and the unit of each argument. 140 tests check against published API casing ratings, van Everdingen-Hurst tables, exact geometric and analytical solutions, and round trips on synthetic well tests and logs.
+- **Verifiable.** Every docstring states the equation, the reference and the unit of each argument. 160 tests check against published API casing ratings, van Everdingen-Hurst tables, exact geometric and analytical solutions, and round trips on synthetic well tests and logs.
 
 ## Modules
 
 | Module | What it does |
 |---|---|
-| `petrokit.pvt` | Pseudo-criticals (Sutton, Standing), Wichert-Aziz, z-factor (DAK, Hall-Yarborough), Bg, gas density, viscosity (LGE), cg; bubble point and Bo by Standing, Vasquez-Beggs, **Glaso, Petrosky-Farshad, Al-Marhoun**; undersaturated Bo and co, oil viscosity, oil density; McCain water Bw, **viscosity**, Osif compressibility; **black-oil tables exported as ECLIPSE PVTO / PVDG / PVTW** |
-| `petrokit.reservoir` | OOIP/OGIP, radial flow, skin, PI, Vogel and composite IPR, Ei transient pressure, Havlena-Odeh, drive indices, p/z, **Campbell and Cole diagnostics**, aquifer influx (van Everdingen-Hurst infinite/finite, **Carter-Tracy**, Fetkovich, Schilthuis), Corey and **LET** relative permeability with **ECLIPSE SWOF / SGOF** export, fractional flow, Welge, Buckley-Leverett, **Dykstra-Parsons and Lorenz** heterogeneity |
-| `petrokit.production` | Beggs-Brill gradient and flow pattern, tubing traverse up or down with black-oil PVT, nodal analysis, Vogel, composite and **Fetkovich IPR** (with future IPR), **dry-gas well BHP** (static and flowing), **continuous gas-lift design**, **ESP sizing**, chokes, Turner/Coleman liquid loading, Arps and **modified hyperbolic** decline, gas deliverability (back-pressure, LIT) |
-| `petrokit.drilling` | Hydrostatics, barite weight-up, kick analysis, **kill sheet**, **kick tolerance**, **surge and swab**, Bingham and power-law hydraulics, Fann rheology, ECD, bit hydraulics and nozzle optimisation, API 5C3 casing design, directional surveys, build-and-hold design, **torque and drag (soft string)**, cementing, cost per foot, d-exponent, Eaton pore pressure, fracture gradient |
-| `petrokit.well_test` | Semilog drawdown, Horner and MDH buildup, Bourdet derivative, **storage-and-skin type curves with automatic matching**, **sealing-fault model**, superposition, wellbore storage, Agarwal time, pseudo-pressure, **gas Horner in m(p)** |
-| `petrokit.petrophysics` | LAS reader, shale volume, porosity, Archie, Simandoux, Indonesia and **Waxman-Smits** Sw, **Pickett regression**, Rwa, Rw from SP, temperature correction, Timur and Coates permeability, quick-look with cutoffs and net pay |
+| `petrokit.pvt` | Pseudo-criticals (Sutton, Standing), Wichert-Aziz, z-factor (DAK, Hall-Yarborough), Bg, gas density, viscosity (LGE), cg; bubble point and Bo by Standing, Vasquez-Beggs, **Glaso, Petrosky-Farshad, Al-Marhoun**; undersaturated Bo and co, oil viscosity, oil density; McCain water Bw, **viscosity**, Osif compressibility; **black-oil tables exported as ECLIPSE PVTO / PVDG / PVTW**; **wet-gas gravity** by recombination |
+| `petrokit.reservoir` | OOIP/OGIP, radial flow, skin, PI, Vogel and composite IPR, Ei transient pressure, Havlena-Odeh, drive indices, p/z, **Campbell and Cole diagnostics**, aquifer influx (van Everdingen-Hurst infinite/finite, **Carter-Tracy**, Fetkovich, Schilthuis), Corey and **LET** relative permeability with **ECLIPSE SWOF / SGOF** export, fractional flow, Welge, Buckley-Leverett, **Dykstra-Parsons and Lorenz** heterogeneity, **Stiles** layered waterflood, **Muskat** solution-gas-drive forecast |
+| `petrokit.production` | Beggs-Brill and **Hagedorn-Brown** gradients, tubing traverse up or down with black-oil PVT, nodal analysis, Vogel, composite and **Fetkovich and Jones-Blount-Glaze IPR** (with future IPR), **dry-gas well BHP** (static and flowing), **continuous gas-lift design with unloading-valve spacing**, **ESP sizing**, chokes, Turner/Coleman liquid loading, Arps and **modified hyperbolic** decline, gas deliverability (back-pressure, LIT) |
+| `petrokit.drilling` | Hydrostatics, barite weight-up, kick analysis, **kill sheet**, **kick tolerance**, **surge and swab**, Bingham and power-law hydraulics, Fann rheology, ECD, bit hydraulics and nozzle optimisation, API 5C3 casing design, directional surveys, build-and-hold design, **torque and drag (soft string)**, **triaxial (von Mises) stress**, **cuttings transport (Moore)**, **Bourgoyne-Young ROP model and fitting**, cementing, cost per foot, d-exponent, Eaton pore pressure, fracture gradient |
+| `petrokit.well_test` | Semilog drawdown, Horner and MDH buildup, Bourdet derivative, storage-and-skin type curves, **closed-circle and dual-porosity (Warren-Root) models with automatic matching**, sealing-fault model, superposition, wellbore storage, Agarwal time, pseudo-pressure, **gas Horner in m(p)** |
+| `petrokit.petrophysics` | LAS reader, shale volume, porosity, Archie, Simandoux, Indonesia, Waxman-Smits and **dual-water** Sw, **depth matching**, **Pickett regression**, Rwa, Rw from SP, temperature correction, Timur and Coates permeability, quick-look with cutoffs and net pay |
 
 ## Install
 
@@ -66,9 +66,10 @@ las = petrophysics.read_las("well.las")
 c = las["curves"]
 petrophysics.quicklook(c["DEPT"], c["GR"], c["RT"], c["RHOB"], c["NPHI"], rw=0.05)["summary"]
 
-# Match a drawdown with storage and skin automatically
-well_test.fit_wbs_skin(t, dp, q=500, mu=1.0, Bo=1.2, h=50, porosity=0.15, ct=1e-5, rw=0.3)
-# {'k_md': 25.1, 'skin': 3.07, 'C_bbl_psi': 0.020, ...}
+# Match well-test data with a dual-porosity model automatically
+well_test.fit_model(t, dp, q=500, mu=1.0, Bo=1.2, h=50, porosity=0.15, ct=1e-5, rw=0.3,
+                    model="dual_porosity")
+# {'k_md': 30.0, 'skin': 1.0, 'C_bbl_psi': 0.005, 'omega': 0.05, 'lambda': 1e-06, ...}
 
 # Simulator-ready PVT
 print(pvt.eclipse_pvto(pvt.black_oil_table(T=210, api=35, gamma_g=0.75, Rsb=650, p_max=5000)))
@@ -123,7 +124,7 @@ Methods follow their original papers and the standard texts, including McCain, *
 
 ```bash
 pip install -e ".[dev]"
-pytest                                # 140 tests
+pytest                                # 160 tests
 python scripts/make_gifs.py           # animations
 python scripts/build_notebooks.py     # notebooks
 python scripts/gen_skill_index.py     # refresh skill and docs function index
