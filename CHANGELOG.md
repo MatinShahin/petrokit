@@ -9,7 +9,14 @@
 - **Well testing:** general model with storage and skin for infinite, closed-circle and Warren-Root dual-porosity reservoirs (`pwd_model`, `model_pressure`) and automatic non-linear matching of k, skin, C, re, ω and λ (`fit_model`).
 - **Drilling:** Moore cuttings slip velocity and transport ratio; Bourgoyne-Young ROP model and coefficient fitting; triaxial (von Mises) pipe stress with Lamé solution.
 - **Petrophysics:** dual-water saturation; correlation-based depth matching.
-- 16 new MCP tools (209 total); 20 new tests (160 total); new notebook sections.
+- 16 new MCP tools (209 total); new notebook sections.
+
+### Release review
+- Every public function now has its own test (199 tests); all 209 MCP tools called end to end; README examples executed.
+- Every MCP tool description lists every argument with its unit (new argument glossary).
+- Fixed: Vogel and composite IPR returned a negative rate when pwf > p̄ (now 0); drilling pressure-loss functions divided by zero at zero flow (now return zero loss); ESP design gave a misleading reason when the rate exceeded the AOF; surge/swab with a static pipe.
+- Verified on Python 3.10-3.13 and with the minimum dependency versions (numpy 1.23.5, scipy 1.9.3, pint 0.22); MCP extra now requires `mcp>=1.22` (older SDKs fail to import with current pydantic).
+- CI: minimum-dependency job and lint job.
 
 ## 0.3.0 (2026-12-12)
 

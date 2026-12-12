@@ -230,8 +230,8 @@ def waxman_smits_sw(rt, phi, rw: float, qv, B: float, a: float = 1.0, m_star: fl
     for idx in np.ndindex(rt.shape):
         f = phi[idx] ** m_star / a
 
-        def g(sw):
-            return f * sw**n_star * (1.0 / rw + B * qv[idx] / sw) - 1.0 / rt[idx]
+        def g(sw, f=f, q=float(qv[idx]), r=float(rt[idx])):
+            return f * sw**n_star * (1.0 / rw + B * q / sw) - 1.0 / r
 
         if g(1.0) <= 0:
             out[idx] = 1.0
@@ -268,8 +268,8 @@ def dual_water_sw(rt, phi_t, rw: float, rwb: float, swb, a: float = 1.0, m: floa
         f = phi[idx] ** m / a
         sb = float(swb[idx])
 
-        def g(sw):
-            return f * sw**n * (1.0 / rw + sb / sw * (1.0 / rwb - 1.0 / rw)) - 1.0 / rt[idx]
+        def g(sw, f=f, sb=sb, r=float(rt[idx])):
+            return f * sw**n * (1.0 / rw + sb / sw * (1.0 / rwb - 1.0 / rw)) - 1.0 / r
 
         lo = max(sb, 1e-4)
         if g(1.0) <= 0:

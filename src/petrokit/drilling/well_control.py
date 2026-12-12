@@ -102,7 +102,10 @@ def surge_swab_pressure(pipe_speed_ft_min: float, d_hole: float, d_pipe_od: floa
         surge/swab pressure (psi), the equivalent density when running in
         (MW + Δp) and pulling out (MW - Δp), and the flow regime.
     """
-    vp = pipe_speed_ft_min / 60.0
+    vp = abs(pipe_speed_ft_min) / 60.0
+    if vp == 0:
+        return {"equivalent_velocity_ft_s": 0.0, "pressure_psi": 0.0, "regime": "static",
+                "surge_emw_ppg": rho, "swab_emw_ppg": rho}
     if closed_end:
         v = vp * (d_pipe_od**2 / (d_hole**2 - d_pipe_od**2) + clinging_constant)
     else:

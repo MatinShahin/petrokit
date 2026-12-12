@@ -32,6 +32,10 @@ def _blasius(nre):
     return 0.0791 / nre**0.25
 
 
+def _no_flow(length):
+    return {"velocity_ft_s": 0.0, "NRe": 0.0, "regime": "no flow", "dp_dL_psi_ft": 0.0, "dp_psi": 0.0}
+
+
 # ---------------------------------------------------------------- Newtonian
 @field_units(q="gpm", rho="ppg", mu="cP", length="ft")
 def newtonian_pipe_loss(q: float, d: float, rho: float, mu: float, length: float) -> dict:
@@ -47,6 +51,8 @@ def newtonian_pipe_loss(q: float, d: float, rho: float, mu: float, length: float
     Returns:
         dict with velocity, Reynolds number, regime, dp/dL (psi/ft), dp (psi).
     """
+    if q <= 0:
+        return _no_flow(length)
     v = pipe_velocity(q, d)
     nre = 928.0 * rho * v * d / mu
     if nre < 2100:
@@ -78,6 +84,8 @@ def bingham_pipe_loss(q: float, d: float, rho: float, pv: float, yp: float, leng
         dict with velocity, apparent viscosity, Reynolds number, regime,
         dp/dL (psi/ft) and dp (psi).
     """
+    if q <= 0:
+        return _no_flow(length)
     v = pipe_velocity(q, d)
     mu_a = pv + 6.66 * yp * d / v
     nre_lam = 928.0 * rho * v * d / mu_a
@@ -110,6 +118,8 @@ def bingham_annulus_loss(q: float, d_hole: float, d_pipe: float, rho: float, pv:
         yp: yield point, lbf/100 ft².
         length: annular section length, ft.
     """
+    if q <= 0:
+        return _no_flow(length)
     v = annular_velocity(q, d_hole, d_pipe)
     dh = d_hole - d_pipe
     mu_a = pv + 5.0 * yp * dh / v

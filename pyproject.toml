@@ -28,10 +28,10 @@ dependencies = ["numpy>=1.23", "scipy>=1.9", "pint>=0.22"]
 [project.optional-dependencies]
 plot = ["matplotlib>=3.6", "pillow"]
 las = ["lasio"]
-mcp = ["mcp>=1.2"]
+mcp = ["mcp>=1.22"]
 docs = ["mkdocs-material", "mkdocstrings[python]"]
-all = ["matplotlib>=3.6", "pillow", "lasio", "mcp>=1.2"]
-dev = ["pytest>=7", "matplotlib>=3.6", "pillow", "mcp>=1.2"]
+all = ["matplotlib>=3.6", "pillow", "lasio", "mcp>=1.22"]
+dev = ["pytest>=7", "matplotlib>=3.6", "pillow", "mcp>=1.22"]
 
 [project.scripts]
 petrokit-mcp = "petrokit.mcp_server:main"

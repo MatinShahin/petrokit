@@ -1,5 +1,4 @@
 import asyncio
-import json
 
 import pytest
 
@@ -37,3 +36,18 @@ def test_server_lists_and_calls_tools():
     else:
         content = res
     assert float(content[0].text) == pytest.approx(11.0)
+
+
+def test_every_argument_has_a_described_unit():
+    """Each tool argument is documented in the docstring or by the glossary."""
+    import inspect
+
+    from petrokit.mcp_server import _documented_in_args, tool_description
+
+    missing = []
+    for name, fn in iter_functions():
+        desc = tool_description(name, fn)
+        for p in inspect.signature(fn).parameters:
+            if not _documented_in_args(desc, p) or f"- {p}: see description" in desc:
+                missing.append(f"{name}:{p}")
+    assert not missing, missing

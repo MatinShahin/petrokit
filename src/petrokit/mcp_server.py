@@ -30,6 +30,33 @@ def iter_functions():
                 yield f"{prefix}_{name}", fn
 
 
+def _documented_in_args(doc: str, name: str) -> bool:
+    """True if the docstring has an ``Args`` line for ``name`` (alone or in a group)."""
+    import re
+
+    return bool(re.search(r"^\s*(- )?" + re.escape(name) + r"\b[^\n]*:", doc, re.M)
+                or re.search(r"^\s*[\w, ]*\b" + re.escape(name) + r"\b[\w, ]*:", doc, re.M))
+
+
+def tool_description(tool_name: str, fn) -> str:
+    """Docstring plus a per-argument unit line for every argument the docstring
+    does not document on its own line (from :mod:`petrokit._glossary`)."""
+    from ._glossary import describe
+
+    doc = inspect.getdoc(fn) or ""
+    module = tool_name.split("_")[0] if not tool_name.startswith("well_test") else "well_test"
+    extra = []
+    for name, par in inspect.signature(fn).parameters.items():
+        if _documented_in_args(doc, name):
+            continue
+        text = describe(tool_name, module, name) or "see description"
+        default = "" if par.default is inspect._empty else f" (default {par.default!r})"
+        extra.append(f"- {name}: {text}{default}")
+    if extra:
+        doc += "\n\nArguments:\n" + "\n".join(extra)
+    return doc
+
+
 def _clean(value):
     """Make results JSON-safe: numpy scalars/arrays -> Python, NaN -> None."""
     try:
@@ -78,7 +105,7 @@ def build_server():
         ),
     )
     for tool_name, fn in iter_functions():
-        server.add_tool(_as_tool(fn), name=tool_name, description=inspect.getdoc(fn))
+        server.add_tool(_as_tool(fn), name=tool_name, description=tool_description(tool_name, fn))
     return server
 
 

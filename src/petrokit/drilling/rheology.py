@@ -10,7 +10,7 @@ import math
 
 from scipy.optimize import brentq
 
-from .hydraulics import annular_velocity, nozzle_area_for_dp, pipe_velocity
+from .hydraulics import _no_flow, annular_velocity, nozzle_area_for_dp, pipe_velocity
 
 
 def fann_rheology(theta600: float, theta300: float) -> dict:
@@ -50,6 +50,8 @@ def power_law_pipe_loss(q: float, d: float, rho: float, n: float, K: float, leng
         K: consistency index, eq. cp.
         length: pipe length, ft.
     """
+    if q <= 0:
+        return _no_flow(length)
     v = pipe_velocity(q, d)
     nre = 89100.0 * rho * v ** (2 - n) / K * (0.0416 * d / (3.0 + 1.0 / n)) ** n
     if nre < 3470.0 - 1370.0 * n:
@@ -68,6 +70,8 @@ def power_law_annulus_loss(q: float, d_hole: float, d_pipe: float, rho: float, n
     Laminar: dp/dL = K v^n ((2 + 1/n)/0.0208)^n / (144000 (d2-d1)^(1+n))
     Turbulent: Dodge-Metzner, dp/dL = f ρ v² / (21.1 (d2-d1)).
     """
+    if q <= 0:
+        return _no_flow(length)
     v = annular_velocity(q, d_hole, d_pipe)
     dh = d_hole - d_pipe
     nre = 109000.0 * rho * v ** (2 - n) / K * (0.0208 * dh / (2.0 + 1.0 / n)) ** n

@@ -72,7 +72,11 @@ def vogel_ipr(pwf: float, p_avg: float, qmax: float) -> float:
         pwf: flowing bottom-hole pressure, psia.
         p_avg: average reservoir pressure, psia.
         qmax: absolute open flow (rate at pwf = 0), STB/d.
+
+    Returns 0 when pwf >= p̄ (no inflow).
     """
+    if pwf >= p_avg:
+        return 0.0
     r = pwf / p_avg
     return qmax * (1.0 - 0.2 * r - 0.8 * r * r)
 
@@ -98,7 +102,11 @@ def composite_ipr(pwf: float, p_avg: float, pb: float, J: float) -> float:
         p_avg: average reservoir pressure, psia (> pb).
         pb: bubble-point pressure, psia.
         J: productivity index above the bubble point, STB/d/psi.
+
+    Returns 0 when pwf >= p̄ (no inflow).
     """
+    if pwf >= p_avg:
+        return 0.0
     qb = J * (p_avg - pb)
     if pwf >= pb:
         return J * (p_avg - pwf)

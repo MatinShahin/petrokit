@@ -8,7 +8,6 @@ import numpy as np
 
 from ..pvt import gas as _gas
 from ..pvt import oil as _oil
-from .displacement import corey_relperm
 
 
 def stiles_waterflood(permeabilities: list[float], thicknesses: list[float], mobility_ratio_factor: float,

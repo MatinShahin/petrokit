@@ -156,6 +156,8 @@ def esp_design(q_liquid: float, p_avg: float, J: float, pump_depth: float, perf_
     """
     grad = 0.433 * fluid_sg
     pwf = ipr_pwf(q_liquid, p_avg, J, pb)
+    if pwf <= 0:
+        return {"feasible": False, "reason": "design rate exceeds the well's absolute open flow", "pwf_psia": 0.0}
     pip = pwf - grad * (perf_depth - pump_depth)
     if pip <= 0:
         return {"feasible": False, "reason": "pump is set above the producing fluid level at this rate",
