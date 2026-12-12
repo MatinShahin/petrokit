@@ -33,7 +33,7 @@ GENERAL = {
     "rho_l": "liquid density, lbm/ft3", "rho_g": "gas density, lbm/ft3", "water_cut": "water fraction of the liquid rate",
     # rock and reservoir
     "k": "permeability, md", "h": "net thickness, ft", "porosity": "porosity, fraction", "phi": "porosity, fraction",
-    "ct": "total compressibility, 1/psi", "cf": "formation compressibility, 1/psi", "rw": "wellbore radius, ft",
+    "ct": "total compressibility, 1/psi", "cf": "formation compressibility, 1/psi", "co": "oil compressibility, 1/psi", "rw": "wellbore radius, ft",
     "re": "outer (drainage or reservoir) radius, ft", "skin": "skin factor (dimensionless)", "swi": "initial water saturation, fraction",
     "swc": "connate water saturation, fraction", "sor": "residual oil saturation, fraction",
     "sorg": "residual oil saturation to gas, fraction", "sw": "water saturation, fraction (scalar or list)",

@@ -138,6 +138,12 @@ def oil_fvf_undersaturated(p: float, pb: float, Bob: float, Rsb: float, gamma_g:
 
     Bo = Bob · exp(A · ln(pb / p)), A = 1e-5 (-1433 + 5 Rsb + 17.2 T - 1180 γg + 12.61 API)
 
+    The Vasquez-Beggs compressibility varies as 1/p, so for near-dead oils with
+    a very low bubble point (pb below a few hundred psia) taken to high
+    pressure it over-compresses the oil and Bo can fall slightly below 1.0.
+    In that case pass a measured compressibility to :func:`oil_properties`
+    (``co=...``).
+
     Args:
         p: pressure, psia (>= pb).
         pb: bubble-point pressure, psia.
@@ -207,7 +213,7 @@ def oil_density(Rs: float, gamma_g: float, api: float, Bo: float) -> float:
 # ---------------------------------------------------------------- one-call summary
 @field_units(p="psi", T="degF")
 def oil_properties(p: float, T: float, api: float, gamma_g: float, Rsb: float,
-                   method: str = "standing") -> dict:
+                   method: str = "standing", co: float | None = None) -> dict:
     """Black-oil properties at one pressure, saturated or undersaturated.
 
     The bubble point is computed from ``Rsb``. Below it, Rs and Bo come from the
@@ -221,6 +227,9 @@ def oil_properties(p: float, T: float, api: float, gamma_g: float, Rsb: float,
         gamma_g: gas specific gravity (air = 1).
         Rsb: solution GOR at the bubble point (initial GOR), scf/STB.
         method: ``"standing"`` or ``"vasquez_beggs"`` for pb, Rs and Bo.
+        co: measured undersaturated oil compressibility, 1/psi (optional). When
+            given, Bo above pb is Bob·exp(-co (p - pb)) instead of the
+            Vasquez-Beggs relation.
 
     Returns:
         dict with pb, Rs, Bo, co (above pb only), viscosity and density.
@@ -243,10 +252,13 @@ def oil_properties(p: float, T: float, api: float, gamma_g: float, Rsb: float,
     else:
         rs = Rsb
         bob = bo_fn(Rsb, gamma_g, api, T)
-        bo = oil_fvf_undersaturated(p, pb, bob, Rsb, gamma_g, api, T)
+        if co is not None:
+            bo = bob * math.exp(-co * (p - pb))
+        else:
+            bo = oil_fvf_undersaturated(p, pb, bob, Rsb, gamma_g, api, T)
         mu_ob = live_oil_viscosity_beggs_robinson(mu_od, Rsb)
         mu = undersaturated_oil_viscosity_vasquez_beggs(p, pb, mu_ob)
-        co = oil_compressibility_vasquez_beggs(p, Rsb, gamma_g, api, T)
+        co = co if co is not None else oil_compressibility_vasquez_beggs(p, Rsb, gamma_g, api, T)
         state = "undersaturated"
     return {
         "state": state,

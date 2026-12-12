@@ -116,7 +116,7 @@ Python; the arguments are the same.
 - `oil_fvf_standing(Rs, gamma_g, api, T)`: Saturated oil formation volume factor, Standing (1947), rb/STB.
 - `oil_fvf_undersaturated(p, pb, Bob, Rsb, gamma_g, api, T)`: Oil FVF above the bubble point, rb/STB.
 - `oil_fvf_vasquez_beggs(Rs, gamma_g, api, T)`: Saturated oil FVF, Vasquez & Beggs (1980), rb/STB.
-- `oil_properties(p, T, api, gamma_g, Rsb, method)`: Black-oil properties at one pressure, saturated or undersaturated.
+- `oil_properties(p, T, api, gamma_g, Rsb, method, co)`: Black-oil properties at one pressure, saturated or undersaturated.
 - `pseudocritical_standing(gamma_g, condensate)`: Pseudo-critical properties from gas gravity (Standing, 1977).
 - `pseudocritical_sutton(gamma_g)`: Pseudo-critical properties from gas specific gravity (Sutton, 1985).
 - `sg_to_api(gamma_o)`: API gravity from oil specific gravity (water = 1).

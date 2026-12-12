@@ -185,8 +185,9 @@ def influx_carter_tracy(times_days: list[float], pressures: list[float], k: floa
     Accuracy: Carter-Tracy assumes a constant influx rate within each step, so
     its error depends on the shape of the pressure history and does not vanish
     with smaller steps: about +4% for a sudden pressure drop, about -7% for a
-    linear decline, and 15-25% low when the decline accelerates late in the
-    history (checked against the exact van Everdingen-Hurst convolution).
+    linear decline, and 15-35% low when the decline accelerates late in the
+    history or only a few widely spaced points are given (checked against the
+    exact van Everdingen-Hurst convolution).
     Sub-stepping (default 10 per interval) removes the extra error of long
     steps. :func:`influx_van_everdingen_hurst` is exact and, in petrokit, fast;
     use it for history matching and keep Carter-Tracy for comparison with

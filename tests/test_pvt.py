@@ -1,3 +1,4 @@
+import math
 
 import numpy as np
 import pytest
@@ -107,3 +108,11 @@ def test_wrong_dimension_raises():
     import pint
     with pytest.raises(pint.DimensionalityError):
         pvt.z_factor(Q_(100, "m"), 180.0, 0.7)
+
+
+def test_measured_co_option_for_undersaturated_oil():
+    base = pvt.oil_properties(5000, 265, 54, 1.1, 20)
+    meas = pvt.oil_properties(5000, 265, 54, 1.1, 20, co=1.2e-5)
+    bob = pvt.oil_properties(base["pb_psia"], 265, 54, 1.1, 20)["Bo_rb_STB"]
+    assert meas["Bo_rb_STB"] == pytest.approx(bob * math.exp(-1.2e-5 * (5000 - base["pb_psia"])))
+    assert meas["co_1_psi"] == 1.2e-5 and meas["Bo_rb_STB"] > 1.0

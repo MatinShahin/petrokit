@@ -88,7 +88,10 @@ def z_factor_dak(Tpr: float, Ppr: float) -> float:
 
     An 11-constant fit of the Standing-Katz chart, solved here for the reduced
     density with Brent's method. Valid roughly for 1.0 < Tpr <= 3.0 and
-    0.2 <= Ppr < 30.
+    0.2 <= Ppr < 30. Least reliable next to the critical point
+    (Tpr < 1.1 with 1 < Ppr < 2), where the chart is steepest and DAK and
+    Hall-Yarborough can differ by more than 10%; reservoir gases are rarely
+    there (Tpr is usually above 1.3).
 
     Args:
         Tpr: pseudo-reduced temperature.
@@ -127,7 +130,8 @@ def z_factor_hall_yarborough(Tpr: float, Ppr: float) -> float:
     """Gas compressibility factor, Hall & Yarborough (1973).
 
     Based on the Starling-Carnahan equation of state, solved for the reduced
-    density parameter Y.
+    density parameter Y. Like DAK, least reliable for Tpr < 1.1 with
+    1 < Ppr < 2 (see :func:`z_factor_dak`).
 
     Args:
         Tpr: pseudo-reduced temperature.

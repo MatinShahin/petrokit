@@ -10,9 +10,11 @@
 ### Final review (randomised stress test, 40,000+ cases)
 - **Laplace inversion:** aquifer (WD, pD) and well-test models now use the fixed-Talbot method with overflow-safe Bessel ratios instead of Gaver-Stehfest. Stehfest returned NaN at very small dimensionless times (Bessel underflow) and could oscillate at extreme parameters. WD now matches Edwardson's polynomials to four digits from tD = 1e-6 to 1e3.
 - **Verification:** van Everdingen-Hurst influx converted back to pressure with the independent constant-rate solution reproduces the input within 0.1% (now a permanent test).
-- **Carter-Tracy:** accuracy statement corrected (error depends on the pressure-history shape, up to 15-25% low for accelerating decline); van Everdingen-Hurst recommended.
+- **Carter-Tracy:** accuracy statement corrected (error depends on the pressure-history shape, 15-35% low for accelerating decline or sparse points); van Everdingen-Hurst recommended.
+- z-factor docstrings flag the near-critical region (Tpr < 1.1, 1 < Ppr < 2) where DAK and Hall-Yarborough can differ by more than 10%.
+- `oil_properties(..., co=...)` accepts a measured undersaturated compressibility; docstring notes that Vasquez-Beggs can give Bo slightly below 1 for near-dead oils with a very low bubble point at high pressure.
 - Negative skin in the well-test models uses the effective-wellbore-radius form (early-time pressures no longer go negative).
-- Tests for previously unexercised branches (radius-of-curvature and balanced-tangential surveys, Eaton resistivity/d-exponent, power-law turbulence, LET tables); line coverage 96%; 233 tests; 42,770-case randomised stress test with physical-bound checks passes with warnings treated as errors.
+- Tests for previously unexercised branches (radius-of-curvature and balanced-tangential surveys, Eaton resistivity/d-exponent, power-law turbulence, LET tables); line coverage 96%; 234 tests; randomised stress tests (170,000+ cases, two seeds) with physical-bound checks pass with warnings treated as errors; tests also pass in random order.
 
 ## 0.4.0 (2026-12-12)
 
