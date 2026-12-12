@@ -11,7 +11,7 @@ arithmetic yourself: the library is unit-checked and tested.
 ## Setup
 
 ```bash
-pip install petrokit            # or: pip install git+https://github.com/matinshahin/petrokit
+pip install git+https://github.com/matinshahin/petrokit   # PyPI: pip install petrokit (once released)
 ```
 
 If the petrokit MCP server is connected, call its tools (`pvt_z_factor`,
