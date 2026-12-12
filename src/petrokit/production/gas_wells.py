@@ -76,3 +76,70 @@ def gas_rate_radial_pss(k: float, h: float, p_avg: float, pwf: float, T: float, 
             return q_new
         q = q_new
     return q
+
+
+def _chen_moody(nre, rel):
+    a = rel / 3.7065 - 5.0452 / nre * math.log10(rel**1.1098 / 2.8257 + (7.149 / nre) ** 0.8981)
+    return 1.0 / (-2.0 * math.log10(a)) ** 2
+
+
+def gas_well_static_bhp(p_wh: float, tvd: float, gamma_g: float, T_wh: float, T_bh: float) -> float:
+    """Static bottom-hole pressure of a gas well, average temperature and
+    z-factor method, psia.
+
+    pws = pts exp(0.01875 γg D / (z̄ T̄)), iterating on z̄ at the average pressure.
+    """
+    from ..pvt.gas import z_factor
+
+    t_avg = 0.5 * (T_wh + T_bh)
+    p = p_wh * (1 + 0.0000347 * gamma_g * tvd)
+    for _ in range(50):
+        z = z_factor(0.5 * (p_wh + p), t_avg, gamma_g)
+        p_new = p_wh * math.exp(0.01875 * gamma_g * tvd / (z * (t_avg + 459.67)))
+        if abs(p_new - p) < 0.01:
+            break
+        p = p_new
+    return p_new
+
+
+def gas_well_flowing_bhp(p_wh: float, q_gas: float, md: float, tvd: float, d_in: float, gamma_g: float,
+                         T_wh: float, T_bh: float, roughness_in: float = 0.0006) -> dict:
+    """Flowing bottom-hole pressure of a dry-gas well, average temperature and
+    z-factor method (Guo et al., gas well deliverability).
+
+    pwf² = e^s pwh² + 6.67e-4 (e^s - 1) f q² z̄² T̄² / (d⁵ cos θ),
+    s = 0.0375 γg TVD / (z̄ T̄), Moody friction factor from Chen's equation,
+    NRe = 20.09 γg q / (d μ̄).
+
+    Args:
+        p_wh: flowing wellhead pressure, psia.
+        q_gas: gas rate, Mscf/d.
+        md, tvd: measured and true vertical depth, ft.
+        d_in: tubing ID, in.
+        gamma_g: gas gravity.
+        T_wh, T_bh: wellhead and bottom-hole temperatures, °F.
+        roughness_in: absolute roughness, in.
+
+    Returns:
+        ``{"pwf_psia", "z_avg", "f_moody", "NRe"}``
+    """
+    from ..pvt.gas import gas_viscosity_lge, z_factor
+
+    t_avg = 0.5 * (T_wh + T_bh)
+    t_r = t_avg + 459.67
+    cos_t = tvd / md
+    p = gas_well_static_bhp(p_wh, tvd, gamma_g, T_wh, T_bh)
+    for _ in range(50):
+        pa = 0.5 * (p_wh + p)
+        z = z_factor(pa, t_avg, gamma_g)
+        mu = gas_viscosity_lge(pa, t_avg, gamma_g, z)
+        nre = 20.09 * gamma_g * q_gas / (d_in * mu)
+        f = _chen_moody(nre, roughness_in / d_in)
+        s = 0.0375 * gamma_g * tvd / (z * t_r)
+        p2 = math.exp(s) * p_wh**2 + 6.67e-4 * (math.exp(s) - 1.0) * f * q_gas**2 * z**2 * t_r**2 / (d_in**5 * cos_t)
+        p_new = math.sqrt(p2)
+        if abs(p_new - p) < 0.01:
+            p = p_new
+            break
+        p = p_new
+    return {"pwf_psia": p, "z_avg": z, "f_moody": f, "NRe": nre}

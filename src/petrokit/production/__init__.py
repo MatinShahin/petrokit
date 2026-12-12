@@ -1,9 +1,26 @@
 """Production engineering (Guo, Lyons & Ghalambor, *Petroleum Production
 Engineering*; Beggs & Brill; Arps)."""
-from .decline import arps_cumulative, arps_eur, arps_rate, fit_arps, nominal_decline_from_effective
-from .gas_wells import backpressure_fit, backpressure_rate, gas_rate_radial_pss, lit_fit, lit_rate
-from .multiphase import beggs_brill_flow_pattern, beggs_brill_gradient, tubing_pressure_traverse
-from .nodal import ipr_curve, ipr_pwf, nodal_analysis
+from .artificial_lift import esp_design, gas_column_pressure, gas_lift_design, hazen_williams_friction
+from .decline import (
+    arps_cumulative,
+    arps_eur,
+    arps_rate,
+    fit_arps,
+    modified_hyperbolic_cumulative,
+    modified_hyperbolic_rate,
+    nominal_decline_from_effective,
+)
+from .gas_wells import (
+    backpressure_fit,
+    backpressure_rate,
+    gas_rate_radial_pss,
+    gas_well_flowing_bhp,
+    gas_well_static_bhp,
+    lit_fit,
+    lit_rate,
+)
+from .multiphase import beggs_brill_flow_pattern, beggs_brill_gradient, march_pressure, tubing_pressure_traverse
+from .nodal import fetkovich_ipr_fit, fetkovich_ipr_rate, ipr_curve, ipr_pwf, nodal_analysis, vogel_future_qmax
 from .surface import choke_rate, choke_wellhead_pressure, critical_gas_rate, critical_unloading_velocity
 
 __all__ = [n for n in dir() if not n.startswith("_")]

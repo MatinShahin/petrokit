@@ -29,6 +29,15 @@ from .oil import (
     solution_gor_vasquez_beggs,
     undersaturated_oil_viscosity_vasquez_beggs,
 )
-from .water import water_density_from_salinity, water_fvf_mccain
+from .oil_more import (
+    bubble_point_al_marhoun,
+    bubble_point_glaso,
+    bubble_point_petrosky_farshad,
+    oil_fvf_al_marhoun,
+    oil_fvf_glaso,
+    oil_fvf_petrosky_farshad,
+)
+from .tables import black_oil_table, eclipse_pvdg, eclipse_pvto, eclipse_pvtw
+from .water import water_compressibility_osif, water_density_from_salinity, water_fvf_mccain, water_viscosity_mccain
 
 __all__ = [n for n in dir() if not n.startswith("_")]

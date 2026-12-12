@@ -7,8 +7,10 @@ from .core import (
     formation_temperature,
     gamma_ray_index,
     indonesia_sw,
+    juhasz_b,
     permeability_coates,
     permeability_timur,
+    pickett_fit,
     porosity_density,
     porosity_neutron_density,
     porosity_sonic,
@@ -17,6 +19,7 @@ from .core import (
     rwa,
     simandoux_sw,
     vshale,
+    waxman_smits_sw,
 )
 from .workflow import quicklook, read_las
 

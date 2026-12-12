@@ -10,6 +10,13 @@ from .analysis import (
     superposition_pwf,
     wellbore_storage_coefficient,
 )
-from .gas import gas_rate_pseudo_pressure, pseudo_pressure, pseudo_pressure_table
+from .gas import gas_horner_analysis, gas_rate_pseudo_pressure, pseudo_pressure, pseudo_pressure_table
+from .models import (
+    fault_distance_from_slope_change,
+    fit_wbs_skin,
+    pressure_with_sealing_fault,
+    pwd_wbs_skin,
+    wbs_skin_pressure,
+)
 
 __all__ = [n for n in dir() if not n.startswith("_")]

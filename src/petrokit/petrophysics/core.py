@@ -175,3 +175,68 @@ def permeability_coates(phi, swi, c: float = 100.0):
     """Coates (1981) permeability, md: k = [c φ² (1 - Swi) / Swi]²."""
     phi, swi = _a(phi), np.maximum(_a(swi), 1e-6)
     return _out((c * phi**2 * (1.0 - swi) / swi) ** 2)
+
+
+# ---------------------------------------------------------------- v0.3 additions
+def pickett_fit(rt, phi, a: float = 1.0) -> dict:
+    """Pickett plot regression in a water-bearing interval (Sw = 1):
+    log Rt = log(a Rw) - m log φ.
+
+    Args:
+        rt: true resistivity in the water zone, ohm·m.
+        phi: porosity in the water zone.
+        a: tortuosity factor used to split a·Rw.
+
+    Returns:
+        ``{"m", "aRw", "Rw", "r2"}``
+    """
+    x = np.log10(_a(phi))
+    y = np.log10(_a(rt))
+    ok = np.isfinite(x) & np.isfinite(y)
+    slope, b = np.polyfit(x[ok], y[ok], 1)
+    pred = slope * x[ok] + b
+    r2 = 1 - np.sum((y[ok] - pred) ** 2) / np.sum((y[ok] - y[ok].mean()) ** 2)
+    return {"m": float(-slope), "aRw": float(10**b), "Rw": float(10**b / a), "r2": float(r2)}
+
+
+def juhasz_b(temp_c: float, rw: float) -> float:
+    """Equivalent counter-ion conductance B for Waxman-Smits, Juhasz (1981),
+    (mho/m)/(meq/cc).
+
+    B = (-1.28 + 0.225 T - 0.0004059 T²) / (1 + Rw^1.23 (0.045 T - 0.27)), T in °C.
+    """
+    t = temp_c
+    return (-1.28 + 0.225 * t - 0.0004059 * t * t) / (1.0 + rw**1.23 * (0.045 * t - 0.27))
+
+
+def waxman_smits_sw(rt, phi, rw: float, qv, B: float, a: float = 1.0, m_star: float = 2.0,
+                    n_star: float = 2.0):
+    """Waxman-Smits (1968) shaly-sand water saturation, solved numerically.
+
+    1/Rt = (φ^m* / a) Sw^n* (1/Rw + B Qv / Sw)
+
+    Args:
+        rt: true resistivity, ohm·m.
+        phi: total porosity.
+        rw: formation-water resistivity, ohm·m.
+        qv: cation-exchange capacity per unit pore volume, meq/cc.
+        B: equivalent counter-ion conductance (see :func:`juhasz_b`).
+        a, m_star, n_star: clay-corrected Archie parameters.
+    """
+    from scipy.optimize import brentq
+
+    rt, phi, qv = np.broadcast_arrays(_a(rt), _a(phi), _a(qv))
+    out = np.empty(rt.shape)
+    for idx in np.ndindex(rt.shape):
+        f = phi[idx] ** m_star / a
+
+        def g(sw):
+            return f * sw**n_star * (1.0 / rw + B * qv[idx] / sw) - 1.0 / rt[idx]
+
+        if g(1.0) <= 0:
+            out[idx] = 1.0
+        elif g(1e-4) >= 0:
+            out[idx] = 1e-4
+        else:
+            out[idx] = brentq(g, 1e-4, 1.0)
+    return _out(out)

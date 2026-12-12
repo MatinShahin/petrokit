@@ -4,7 +4,7 @@ build-backend = "hatchling.build"
 
 [project]
 name = "petrokit"
-version = "0.2.0"
+version = "0.3.0"
 description = "Petroleum engineering toolkit: PVT, reservoir, production, drilling, well testing and petrophysics. Unit-safe, tested, with an MCP server and a Claude skill."
 readme = "README.md"
 license = { text = "MIT" }
@@ -17,6 +17,11 @@ classifiers = [
   "Topic :: Scientific/Engineering",
   "Intended Audience :: Science/Research",
   "Intended Audience :: Education",
+  "Development Status :: 4 - Beta",
+  "Programming Language :: Python :: 3.10",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Programming Language :: Python :: 3.13",
 ]
 dependencies = ["numpy>=1.23", "scipy>=1.9", "pint>=0.22"]
 
@@ -25,6 +30,7 @@ plot = ["matplotlib>=3.6", "pillow"]
 las = ["lasio"]
 mcp = ["mcp>=1.2"]
 docs = ["mkdocs-material", "mkdocstrings[python]"]
+all = ["matplotlib>=3.6", "pillow", "lasio", "mcp>=1.2"]
 dev = ["pytest>=7", "matplotlib>=3.6", "pillow", "mcp>=1.2"]
 
 [project.scripts]
@@ -33,10 +39,15 @@ petrokit-mcp = "petrokit.mcp_server:main"
 [project.urls]
 Homepage = "https://github.com/matinshahin/petrokit"
 Documentation = "https://matinshahin.github.io/petrokit"
+Changelog = "https://github.com/matinshahin/petrokit/blob/main/CHANGELOG.md"
+Issues = "https://github.com/matinshahin/petrokit/issues"
 Author = "https://matinshahin.github.io/"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/petrokit"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src/petrokit", "tests", "examples/data", "README.md", "LICENSE", "CHANGELOG.md", "CITATION.cff", "pyproject.toml"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "src/petrokit/units.py"]

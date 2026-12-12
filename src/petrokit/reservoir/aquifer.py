@@ -152,3 +152,46 @@ def influx_schilthuis(times_days: list[float], pressures: list[float], C: float)
     dp = np.asarray(pressures, float)[0] - np.asarray(pressures, float)
     we = np.concatenate([[0.0], np.cumsum(0.5 * (dp[1:] + dp[:-1]) * np.diff(t))]) * C
     return {"t_days": t.tolist(), "We_rb": we.tolist()}
+
+
+# ---------------------------------------------------------------- Carter-Tracy
+def _pd_laplace(s):
+    r = math.sqrt(s)
+    return k0(r) / (s * r * k1(r))
+
+
+def dimensionless_pressure_infinite(tD: float) -> float:
+    """Constant-rate dimensionless pressure pD(tD) at the inner boundary of an
+    infinite radial aquifer (Stehfest inversion), used by Carter-Tracy."""
+    if tD <= 0:
+        return 0.0
+    a = math.log(2.0) / tD
+    return float(a * sum(_V[i] * _pd_laplace((i + 1) * a) for i in range(len(_V))))
+
+
+def influx_carter_tracy(times_days: list[float], pressures: list[float], k: float, porosity: float,
+                        mu_w: float, ct: float, re: float, h: float, theta_deg: float = 360.0) -> dict:
+    """Cumulative water influx, Carter & Tracy (1960) approximation of the
+    van Everdingen-Hurst solution, infinite radial aquifer. No superposition is
+    needed, so it is fast for long histories.
+
+    We_n = We_{n-1} + (tD_n - tD_{n-1}) [U Δp_n - We_{n-1} pD'(tD_n)] / [pD(tD_n) - tD_{n-1} pD'(tD_n)]
+
+    Args: as in :func:`influx_van_everdingen_hurst`.
+
+    Returns:
+        ``{"t_days", "We_rb", "U_bbl_psi"}``
+    """
+    t = np.asarray(times_days, float)
+    p = np.asarray(pressures, float)
+    U = aquifer_constant(porosity, ct, re, h, theta_deg)
+    we = [0.0]
+    for n in range(1, len(t)):
+        td_n = dimensionless_time(t[n], k, porosity, mu_w, ct, re)
+        td_m = dimensionless_time(t[n - 1], k, porosity, mu_w, ct, re)
+        pd = dimensionless_pressure_infinite(td_n)
+        hstep = max(td_n * 1e-4, 1e-8)
+        dpd = (dimensionless_pressure_infinite(td_n + hstep) - dimensionless_pressure_infinite(td_n - hstep)) / (2 * hstep)
+        dp = p[0] - p[n]
+        we.append(we[-1] + (td_n - td_m) * (U * dp - we[-1] * dpd) / (pd - td_m * dpd))
+    return {"t_days": t.tolist(), "We_rb": we, "U_bbl_psi": U}

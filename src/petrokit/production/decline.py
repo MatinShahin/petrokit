@@ -91,3 +91,30 @@ def fit_arps(t: list[float], q: list[float], b_bounds: tuple[float, float] = (0.
     r2 = 1 - np.sum((np.log(q) - pred) ** 2) / np.sum((np.log(q) - np.log(q).mean()) ** 2)
     b = float(popt[2])
     return {"qi": float(popt[0]), "Di": float(popt[1]), "b": 0.0 if b < 1e-4 else b, "r2": float(r2)}
+
+
+def modified_hyperbolic_rate(t: float, qi: float, Di: float, b: float, D_min: float) -> float:
+    """Modified hyperbolic decline (Robertson, 1988): hyperbolic until the
+    instantaneous decline falls to ``D_min`` (1/day), then exponential at D_min.
+    Standard for shale and tight wells where b ≥ 1.
+
+    Args:
+        t: time, days (scalar or list).
+        qi, Di, b: hyperbolic parameters (Di in 1/day).
+        D_min: terminal nominal decline, 1/day.
+    """
+    t = np.asarray(t, float)
+    t_sw = (Di / D_min - 1.0) / (b * Di) if Di > D_min else 0.0
+    q_sw = qi / (1.0 + b * Di * t_sw) ** (1.0 / b)
+    q = np.where(t <= t_sw, qi / (1.0 + b * Di * t) ** (1.0 / b), q_sw * np.exp(-D_min * (t - t_sw)))
+    return float(q) if q.ndim == 0 else q.tolist()
+
+
+def modified_hyperbolic_cumulative(t: float, qi: float, Di: float, b: float, D_min: float) -> float:
+    """Cumulative production for :func:`modified_hyperbolic_rate` (rate × days)."""
+    t_sw = (Di / D_min - 1.0) / (b * Di) if Di > D_min else 0.0
+    q_sw = qi / (1.0 + b * Di * t_sw) ** (1.0 / b)
+    if t <= t_sw:
+        return arps_cumulative(t, qi, Di, b)
+    np_sw = arps_cumulative(t_sw, qi, Di, b) if t_sw > 0 else 0.0
+    return np_sw + q_sw / D_min * (1.0 - math.exp(-D_min * (t - t_sw)))

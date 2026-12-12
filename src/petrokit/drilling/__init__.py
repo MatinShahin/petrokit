@@ -9,6 +9,8 @@ from .casing import (
 )
 from .directional import build_hold_profile, survey_trajectory
 from .operations import cement_volume, cost_per_foot, displacement_volume, trip_time_estimate
+from .torque_drag import torque_drag
+from .well_control import kick_tolerance, kill_sheet, surge_swab_pressure
 from .rheology import fann_rheology, optimize_bit_hydraulics, power_law_annulus_loss, power_law_pipe_loss
 from .hydraulics import (
     annular_velocity,

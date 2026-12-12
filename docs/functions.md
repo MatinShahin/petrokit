@@ -3,9 +3,16 @@
 ### `petrokit.pvt`: PVT
 
 - `api_to_sg(api)`: Oil specific gravity (water = 1) from API gravity.
+- `black_oil_table(T, api, gamma_g, Rsb, p_max, n_sat, n_undersat, method)`: Black-oil table from correlations.
+- `bubble_point_al_marhoun(Rs, gamma_g, api, T)`: Bubble-point pressure, Al-Marhoun (1988), psia (Middle East crudes).
+- `bubble_point_glaso(Rs, gamma_g, api, T)`: Bubble-point pressure, Glaso (1980), psia.
+- `bubble_point_petrosky_farshad(Rs, gamma_g, api, T)`: Bubble-point pressure, Petrosky & Farshad (1993), psia (Gulf of Mexico crudes).
 - `bubble_point_standing(Rs, gamma_g, api, T)`: Bubble-point pressure, Standing (1947), psia.
 - `bubble_point_vasquez_beggs(Rs, gamma_g, api, T)`: Bubble-point pressure, Vasquez & Beggs (1980) inverted, psia.
 - `dead_oil_viscosity_beggs_robinson(api, T)`: Dead (gas-free) oil viscosity, Beggs & Robinson (1975), cp.
+- `eclipse_pvdg(table)`: ECLIPSE ``PVDG`` keyword (FIELD: p psia, Bg rb/Mscf, μg cp) from
+- `eclipse_pvto(table)`: ECLIPSE ``PVTO`` keyword (FIELD: Rs Mscf/STB, p psia, Bo rb/STB, μ cp)
+- `eclipse_pvtw(p_ref, T, salinity_wt_pct)`: ECLIPSE ``PVTW`` keyword from McCain water correlations
 - `gas_compressibility(p, T, gamma_g, y_h2s, y_co2)`: Isothermal gas compressibility cg = 1/p - (1/z)(dz/dp), 1/psi.
 - `gas_density(p, T, gamma_g, z)`: Gas density from the real-gas law, lbm/ft3.
 - `gas_fvf(p, T, z, unit)`: Gas formation volume factor Bg.
@@ -14,6 +21,9 @@
 - `live_oil_viscosity_beggs_robinson(mu_od, Rs)`: Saturated (live) oil viscosity, Beggs & Robinson (1975), cp.
 - `oil_compressibility_vasquez_beggs(p, Rsb, gamma_g, api, T)`: Undersaturated oil compressibility, Vasquez & Beggs (1980), 1/psi.
 - `oil_density(Rs, gamma_g, api, Bo)`: Reservoir oil density by mass balance, lbm/ft3.
+- `oil_fvf_al_marhoun(Rs, gamma_g, api, T)`: Saturated oil FVF, Al-Marhoun (1988), rb/STB.
+- `oil_fvf_glaso(Rs, gamma_g, api, T)`: Saturated oil FVF, Glaso (1980), rb/STB.
+- `oil_fvf_petrosky_farshad(Rs, gamma_g, api, T)`: Saturated oil FVF, Petrosky & Farshad (1993), rb/STB.
 - `oil_fvf_standing(Rs, gamma_g, api, T)`: Saturated oil formation volume factor, Standing (1947), rb/STB.
 - `oil_fvf_undersaturated(p, pb, Bob, Rsb, gamma_g, api, T)`: Oil FVF above the bubble point, rb/STB.
 - `oil_fvf_vasquez_beggs(Rs, gamma_g, api, T)`: Saturated oil FVF, Vasquez & Beggs (1980), rb/STB.
@@ -24,8 +34,10 @@
 - `solution_gor_standing(p, gamma_g, api, T)`: Solution gas-oil ratio below the bubble point, Standing (1947), scf/STB.
 - `solution_gor_vasquez_beggs(p, gamma_g, api, T)`: Solution GOR below the bubble point, Vasquez & Beggs (1980), scf/STB.
 - `undersaturated_oil_viscosity_vasquez_beggs(p, pb, mu_ob)`: Oil viscosity above the bubble point, Vasquez & Beggs (1980), cp.
+- `water_compressibility_osif(p, T, salinity_g_per_l)`: Isothermal compressibility of gas-free brine, Osif (1988), 1/psi.
 - `water_density_from_salinity(salinity_wt_pct)`: Stock-tank brine density from total dissolved solids, lbm/ft3 (McCain).
 - `water_fvf_mccain(p, T)`: Water formation volume factor, McCain correlation, rb/STB.
+- `water_viscosity_mccain(p, T, salinity_wt_pct)`: Brine viscosity, McCain (1990), cp.
 - `wichert_aziz(Tpc_R, Ppc_psia, y_h2s, y_co2)`: Correct pseudo-criticals for sour gas (Wichert & Aziz, 1972).
 - `z_factor(p, T, gamma_g, y_h2s, y_co2, method)`: Gas z-factor from pressure, temperature and gas gravity.
 - `z_factor_dak(Tpr, Ppr)`: Gas compressibility factor, Dranchuk & Abou-Kassem (1975).
@@ -35,16 +47,25 @@
 
 - `aquifer_constant(porosity, ct, re, h, theta_deg)`: van Everdingen-Hurst aquifer constant U = 1.119 φ ct re² h (θ/360), bbl/psi.
 - `buckley_leverett_profile(pv_injected, mu_w, mu_o, swc, sor, krw_max, kro_max, nw, no, n)`: Water-saturation profile versus dimensionless distance x_D at a given
+- `campbell_plot_data(F, Et)`: Campbell plot (F/Et vs F) for an oil reservoir. A horizontal line at N
+- `cole_plot_data(Gp, Bg, Bgi, Wp, Bw)`: Cole plot for a gas reservoir: (Gp Bg + Wp Bw) / (Bg - Bgi) vs Gp.
 - `composite_ipr(pwf, p_avg, pb, J)`: Generalised IPR for an undersaturated reservoir: straight line above pb,
 - `corey_relperm(sw, swc, sor, krw_max, kro_max, nw, no)`: Corey water-oil relative permeabilities.
+- `dimensionless_pressure_infinite(tD)`: Constant-rate dimensionless pressure pD(tD) at the inner boundary of an
 - `dimensionless_time(t_days, k, porosity, mu_w, ct, re)`: tD = 0.006328 k t / (φ μw ct re²), t in days.
 - `drive_indices(Np, Rp, Bo, Rs, Bg, Boi, Rsi, Bgi, N, m, We, Wp, Bw)`: Drive indices (depletion, gas-cap, water) at one time step; they sum to 1
+- `dykstra_parsons_coefficient(permeabilities)`: Dykstra-Parsons permeability variation V = (k50 - k84.1) / k50.
+- `eclipse_sgof(table)`: Format :func:`sgof_table` as an ECLIPSE ``SGOF`` keyword.
+- `eclipse_swof(table)`: Format :func:`swof_table` as an ECLIPSE ``SWOF`` keyword.
 - `fractional_flow(sw, mu_w, mu_o, swc, sor, krw_max, kro_max, nw, no)`: Water fractional flow (horizontal, no capillary pressure).
 - `gas_recovery_factor_volumetric(Bgi, Bga)`: Recovery factor of a volumetric (no water drive) gas reservoir.
 - `havlena_odeh_terms(p, Np, Rp, Bo, Rs, Bg, Boi, Rsi, Bgi, Wp, Bw, m, cw, cf, swi)`: Underground withdrawal F and expansion terms Eo, Eg, Ef,w for an oil
+- `influx_carter_tracy(times_days, pressures, k, porosity, mu_w, ct, re, h, theta_deg)`: Cumulative water influx, Carter & Tracy (1960) approximation of the
 - `influx_fetkovich(times_days, pressures, k, porosity, mu_w, ct, re, ra, h, theta_deg)`: Cumulative water influx, Fetkovich (1971) pseudo-steady-state aquifer.
 - `influx_schilthuis(times_days, pressures, C)`: Steady-state influx, Schilthuis (1936): We = C ∫ (pi - p) dt.
 - `influx_van_everdingen_hurst(times_days, pressures, k, porosity, mu_w, ct, re, h, theta_deg, reD)`: Cumulative water influx by superposition of pressure steps at the
+- `let_relperm(sw, swc, sor, krw_max, kro_max, Lw, Ew, Tw, Lo, Eo, To)`: LET water-oil relative permeability.
+- `lorenz_coefficient(permeabilities, thicknesses, porosities)`: Lorenz coefficient from layer data (0 = homogeneous, 1 = maximum
 - `ogip(area, h, porosity, swi, Bgi)`: Original gas in place, scf.
 - `ooip(area, h, porosity, swi, Boi)`: Original oil in place, STB.
 - `ooip_havlena_odeh(F, Et, through_origin)`: Estimate N from the straight line F = N · Et (no water influx).
@@ -56,7 +77,9 @@
 - `radial_rate_pseudosteady(k, h, p_avg, pwf, mu, Bo, re, rw, skin)`: Pseudo-steady-state radial oil rate, bounded circular drainage area, STB/d.
 - `radial_rate_steady(k, h, pe, pwf, mu, Bo, re, rw, skin)`: Steady-state radial oil rate (Darcy), STB/d.
 - `radius_of_investigation(k, t, porosity, mu, ct)`: Radius of investigation, ft.  ri = 0.0325 √(k t / (φ μ ct))
+- `sgof_table(swc, sgc, sorg, krg_max, kro_max, ng, nog, n_rows)`: Gas-oil saturation table (Sg, krg, krog, Pcog = 0), Corey model, with
 - `skin_pressure_drop(q, mu, Bo, k, h, skin)`: Additional pressure drop across the skin zone, psi.
+- `swof_table(swc, sor, krw_max, kro_max, nw, no, n_rows, pc_max, pc_exponent, model, let_params)`: Water-oil saturation table (Sw, krw, krow, Pcow).
 - `van_everdingen_hurst_wd(tD, reD)`: Dimensionless cumulative influx WD(tD) for a radial aquifer
 - `vogel_ipr(pwf, p_avg, qmax)`: Vogel (1968) IPR for a saturated (solution-gas drive) oil well, STB/d.
 - `vogel_qmax(q_test, pwf_test, p_avg)`: AOF (qmax) from one Vogel well test, STB/d.
@@ -75,15 +98,27 @@
 - `choke_wellhead_pressure(q_liquid, glr, choke_64ths, method)`: Upstream (wellhead) pressure for critical two-phase flow through a choke, psia.
 - `critical_gas_rate(p, T, z, d_in, v_crit)`: Gas rate that keeps the well unloaded, MMscf/d.
 - `critical_unloading_velocity(rho_l, rho_g, sigma, method)`: Minimum gas velocity to lift liquid droplets, ft/s.
+- `esp_design(q_liquid, p_avg, J, pump_depth, perf_depth, p_wh, fluid_sg, tubing_id_in, head_per_stage_ft, hp_per_stage, pb, hazen_c, p_casing)`: ESP sizing by total dynamic head (Brown's method), for a low-GOR well.
+- `fetkovich_ipr_fit(p_avg, pwf, q)`: Fit Fetkovich's (1973) oil-well IPR q = C (p̄² - pwf²)^n to a multi-rate
+- `fetkovich_ipr_rate(pwf, p_avg, C, n, p_avg_future)`: Oil rate from Fetkovich's IPR, optionally at a future average pressure
 - `fit_arps(t, q, b_bounds)`: Least-squares fit of qi, Di, b to rate history (log-rate residuals).
+- `gas_column_pressure(p_surface, depth, gamma_g, T_avg)`: Static pressure at depth in a gas column (casing), psia.
+- `gas_lift_design(p_avg, J, q_target, p_wh, gor_formation, api, gamma_g, T_wh, T_bh, depth, d_in, p_inj_surface, pb, water_cut, gamma_inj, dp_valve, n_steps)`: Continuous gas-lift design for a target oil rate.
 - `gas_rate_radial_pss(k, h, p_avg, pwf, T, mu_avg, z_avg, re, rw, skin, D, q_guess)`: Pseudo-steady-state gas rate with the pressure-squared approach, Mscf/d.
+- `gas_well_flowing_bhp(p_wh, q_gas, md, tvd, d_in, gamma_g, T_wh, T_bh, roughness_in)`: Flowing bottom-hole pressure of a dry-gas well, average temperature and
+- `gas_well_static_bhp(p_wh, tvd, gamma_g, T_wh, T_bh)`: Static bottom-hole pressure of a gas well, average temperature and
+- `hazen_williams_friction(q_bpd, d_in, C)`: Tubing friction head for water-like liquid, ft per 1000 ft (Hazen-Williams).
 - `ipr_curve(p_avg, J, pb, n_points)`: Composite IPR curve, for plotting. Returns ``{"pwf": [...], "q": [...]}``.
 - `ipr_pwf(q, p_avg, J, pb)`: Flowing bottom-hole pressure for a rate on a composite IPR, psia.
 - `lit_fit(p_avg, pwf, q)`: Fit the laminar-inertial-turbulent (Forchheimer) equation
 - `lit_rate(p_avg, pwf, a, b)`: Gas rate from the LIT equation (positive root).
+- `march_pressure(p_start, z_start, z_end, q_oil, gor, api, gamma_g, T_wh, T_bh, total_depth, d_in, water_cut, gamma_w, angle_deg, sigma, roughness_in, n_steps)`: Integrate the Beggs-Brill gradient between two depths, downward
+- `modified_hyperbolic_cumulative(t, qi, Di, b, D_min)`: Cumulative production for :func:`modified_hyperbolic_rate` (rate × days).
+- `modified_hyperbolic_rate(t, qi, Di, b, D_min)`: Modified hyperbolic decline (Robertson, 1988): hyperbolic until the
 - `nodal_analysis(p_avg, J, p_wh, gor, api, gamma_g, T_wh, T_bh, depth, d_in, pb, water_cut, n_points)`: Operating point of an oil well from a composite IPR and a Beggs-Brill VLP.
 - `nominal_decline_from_effective(De_annual, b)`: Nominal decline per day from an effective annual decline fraction.
 - `tubing_pressure_traverse(p_wh, q_oil, gor, api, gamma_g, T_wh, T_bh, depth, d_in, water_cut, gamma_w, angle_deg, sigma, roughness_in, n_steps)`: Flowing pressure down a well from the wellhead, Beggs-Brill with a
+- `vogel_future_qmax(qmax_present, p_avg_present, p_avg_future)`: Future Vogel AOF by Fetkovich's approximation, qmax,f = qmax,p (p̄f/p̄p)³.
 
 ### `petrokit.drilling`: Drilling engineering
 
@@ -115,7 +150,9 @@
 - `hydrostatic_pressure(rho, depth, surface_pressure)`: Hydrostatic pressure of a static mud column, psi.
 - `kick_density(rho_mud, sicp, sidpp, kick_length)`: Kick-fluid density from shut-in pressures, and its likely type.
 - `kick_length_from_volume(kick_volume_bbl, annular_capacity_bbl_ft)`: Height of a kick in the annulus, ft (pit gain / annular capacity).
+- `kick_tolerance(shoe_tvd, well_tvd, frac_gradient_ppg, mud_ppg, kick_intensity_ppg, influx_ppg, hole_diameter_in, pipe_od_in)`: Maximum influx height and volume that can be shut in and circulated
 - `kill_mud_weight(rho_mud, sidpp, depth, trip_margin_ppg)`: Kill mud density after a kick, ppg.
+- `kill_sheet(tvd, mud_ppg, sidpp, sicp, scr_pressure, pump_output_bbl_stk, string_volume_bbl, annulus_volume_bbl, trip_margin_ppg, n_steps)`: Kill-sheet numbers for a vertical well.
 - `matthews_kelly_fracture_gradient(pore_grad, Ki, overburden_grad)`: Fracture gradient, Matthews & Kelly (1967), psi/ft.
 - `newtonian_pipe_loss(q, d, rho, mu, length)`: Frictional pressure loss of a Newtonian fluid in a pipe.
 - `nozzle_area(nozzles_32nds)`: Total flow area of bit nozzles given in 32nds of an inch, in².
@@ -124,7 +161,9 @@
 - `pipe_velocity(q, d)`: Mean velocity in a pipe, ft/s.  v = q / (2.448 d²).
 - `power_law_annulus_loss(q, d_hole, d_pipe, rho, n, K, length)`: Frictional loss of a power-law fluid in a concentric annulus (slot model).
 - `power_law_pipe_loss(q, d, rho, n, K, length)`: Frictional loss of a power-law fluid inside a pipe.
+- `surge_swab_pressure(pipe_speed_ft_min, d_hole, d_pipe_od, d_pipe_id, rho, pv, yp, length, depth_tvd, closed_end, clinging_constant)`: Surge (running in) or swab (pulling out) pressure, Bingham-plastic mud,
 - `survey_trajectory(md, inc, azi, method, vs_azimuth)`: Wellbore trajectory from survey stations.
+- `torque_drag(md, inc, azi, pipe_weight_lb_ft, pipe_od_in, mud_ppg, friction_factor, mode, wob_klbf, bit_torque_ftlbf, block_weight_lbf)`: Hook load and surface torque along a well path, soft-string model.
 - `trip_time_estimate(depth_ft, stand_length_ft, minutes_per_stand)`: Round-trip time estimate, hours (out and in).
 
 ### `petrokit.well_test`: Pressure-transient analysis
@@ -133,13 +172,19 @@
 - `bourdet_derivative(t, dp, L)`: Bourdet et al. (1989) pressure derivative dΔp/d ln t with log-smoothing.
 - `dimensionless_storage(C, porosity, ct, h, rw)`: CD = 0.8936 C / (φ ct h rw²).
 - `end_of_storage_time(C, k, h, mu, skin)`: Approximate start of radial flow after wellbore storage, hours.
+- `fault_distance_from_slope_change(k, t_intersect, porosity, mu, ct)`: Distance to a sealing fault from the time where the two semilog
+- `fit_wbs_skin(t, dp, q, mu, Bo, h, porosity, ct, rw, k0, skin0, C0)`: Automatic type-curve match: regress k, skin and C so the storage-and-skin
+- `gas_horner_analysis(dt, pws, tp, pwf_shutin, q_gas, T, gamma_g, h, porosity, rw, window)`: Gas-well buildup, Horner analysis in real-gas pseudo-pressure.
 - `gas_rate_pseudo_pressure(k, h, m_avg, m_wf, T, re, rw, skin)`: Pseudo-steady-state gas rate in pseudo-pressure form, Mscf/d.
 - `horner_analysis(dt, pws, tp, pwf_shutin, q, mu, Bo, h, porosity, ct, rw, window)`: Pressure buildup, Horner method.
 - `mdh_analysis(dt, pws, pwf_shutin, q, mu, Bo, h, porosity, ct, rw, window)`: Pressure buildup, Miller-Dyes-Hutchinson method (pws vs log Δt; for tp ≫ Δt).
+- `pressure_with_sealing_fault(t, q, pi, mu, Bo, k, h, porosity, ct, rw, fault_distance, skin)`: Flowing pressure of a well near one sealing fault (image well at twice
 - `pseudo_pressure(p, T, gamma_g, y_h2s, y_co2, p_ref, n)`: Real-gas pseudo-pressure m(p) = 2 ∫ p/(μ z) dp, psia²/cp.
 - `pseudo_pressure_table(p_max, T, gamma_g, n_points, y_h2s, y_co2)`: Table of m(p) from 14.7 psia to ``p_max``, cumulative trapezoid.
+- `pwd_wbs_skin(tD, CD, skin)`: Dimensionless wellbore pressure pwD(tD) with storage CD and skin
 - `semilog_drawdown_analysis(t, pwf, pi, q, mu, Bo, h, porosity, ct, rw, window)`: Constant-rate drawdown, semilog (MTR) analysis.
 - `superposition_pwf(t, rates, rate_times, pi, mu, Bo, k, h, porosity, ct, rw, skin)`: Bottom-hole pressure under a variable-rate history (superposition in
+- `wbs_skin_pressure(t, q, mu, Bo, k, h, porosity, ct, rw, skin, C)`: Pressure change Δp(t) for a constant-rate drawdown with wellbore storage
 - `wellbore_storage_coefficient(q, Bo, t, dp)`: Wellbore storage coefficient from a point on the unit-slope line, bbl/psi.
 
 ### `petrokit.petrophysics`: Petrophysics and well logs
@@ -150,8 +195,10 @@
 - `formation_temperature(depth, surface_temp, gradient_f_per_100ft)`: Formation temperature from a linear geothermal gradient, °F.
 - `gamma_ray_index(gr, gr_clean, gr_shale)`: IGR = (GR - GRclean) / (GRshale - GRclean), clipped to [0, 1].
 - `indonesia_sw(rt, phi, vsh, rw, rsh, a, m, n)`: Indonesia equation (Poupon & Leveaux, 1971), clipped to [0, 1].
+- `juhasz_b(temp_c, rw)`: Equivalent counter-ion conductance B for Waxman-Smits, Juhasz (1981),
 - `permeability_coates(phi, swi, c)`: Coates (1981) permeability, md: k = [c φ² (1 - Swi) / Swi]².
 - `permeability_timur(phi, swi)`: Timur (1968) permeability, md: k = 8581 φ^4.4 / Swi² (fractions).
+- `pickett_fit(rt, phi, a)`: Pickett plot regression in a water-bearing interval (Sw = 1):
 - `porosity_density(rhob, rho_matrix, rho_fluid)`: Density porosity φD = (ρma - ρb) / (ρma - ρf).
 - `porosity_neutron_density(phi_n, phi_d, gas)`: Combined neutron-density porosity: arithmetic mean, or root-mean-square
 - `porosity_sonic(dt, dt_matrix, dt_fluid, method, compaction, c_rhg)`: Sonic porosity.
@@ -162,3 +209,4 @@
 - `rwa(rt, phi, a, m)`: Apparent water resistivity Rwa = Rt φ^m / a (equals Rw in water zones).
 - `simandoux_sw(rt, phi, vsh, rw, rsh, a, m)`: Simandoux (1963) shaly-sand water saturation (n = 2), clipped to [0, 1].
 - `vshale(gr, gr_clean, gr_shale, method)`: Shale volume from gamma ray.
+- `waxman_smits_sw(rt, phi, rw, qv, B, a, m_star, n_star)`: Waxman-Smits (1968) shaly-sand water saturation, solved numerically.

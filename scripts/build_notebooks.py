@@ -38,7 +38,11 @@ MCCAIN = [
     "p = np.linspace(200, 5000, 100)\nrows = [pvt.oil_properties(x, 210, 35, 0.75, 650) for x in p]\npb = rows[0]['pb_psia']\nprint(f'bubble point (Standing) = {pb:.0f} psia')\nfig, axs = plt.subplots(1, 3, figsize=(12, 3.6))\nfor ax, key, lab in zip(axs, ['Rs_scf_STB', 'Bo_rb_STB', 'mu_o_cp'], ['Rs, scf/STB', 'Bo, rb/STB', 'μo, cp']):\n    ax.plot(p, [r[key] for r in rows]); ax.axvline(pb, ls='--', c='gray'); ax.set_xlabel('p, psia'); ax.set_ylabel(lab)\nplt.tight_layout(); plt.show()",
     "md:## 5. Standing vs Vasquez-Beggs",
     "for m in ('standing', 'vasquez_beggs'):\n    r = pvt.oil_properties(2000, 210, 35, 0.75, 650, method=m)\n    print(f\"{m:14s} pb={r['pb_psia']:7.0f}  Rs={r['Rs_scf_STB']:6.1f}  Bo={r['Bo_rb_STB']:.4f}\")",
-    "md:## 6. SI inputs with pint\nPass quantities in any unit; petrokit converts them.",
+    "md:## 6. Regional correlations compared\nStanding, Vasquez-Beggs, Glaso (North Sea), Petrosky-Farshad (Gulf of Mexico), Al-Marhoun (Middle East).",
+    "for m in ('standing', 'vasquez_beggs', 'glaso', 'petrosky_farshad', 'al_marhoun'):\n    pb = getattr(pvt, 'bubble_point_' + m)(650, 0.75, 35, 210)\n    bo = getattr(pvt, 'oil_fvf_' + m)(650, 0.75, 35, 210)\n    print(f'{m:17s} pb = {pb:6.0f} psia   Bob = {bo:.4f} rb/STB')",
+    "md:## 7. Simulator-ready PVT tables (ECLIPSE / OPM Flow)",
+    "tab = pvt.black_oil_table(T=210, api=35, gamma_g=0.75, Rsb=650, p_max=5000, n_sat=8, n_undersat=4)\nprint(pvt.eclipse_pvto(tab))\nprint(pvt.eclipse_pvdg(tab))\nprint(pvt.eclipse_pvtw(p_ref=3500, T=210, salinity_wt_pct=5))",
+    "md:## 8. SI inputs with pint\nPass quantities in any unit; petrokit converts them.",
     "pvt.z_factor(Q_(17.2, 'MPa'), Q_(88, 'degC'), 0.70)",
 ]
 
@@ -61,6 +65,12 @@ AHMED = [
     "for mu_o in (1, 3, 10, 30):\n    w = res.welge_tangent(mu_w=0.5, mu_o=mu_o, swc=0.2, sor=0.25)\n    print(f\"μo={mu_o:>3} cp  Swf={w['Swf']:.3f}  PV at breakthrough={w['PVi_bt']:.3f}  Ed={w['Ed_bt']:.3f}\")",
     "md:## 7. Aquifer influx: van Everdingen-Hurst vs Fetkovich",
     "t = [0, 182.5, 365, 547.5, 730, 912.5, 1095]\np = [3000, 2956, 2917, 2877, 2844, 2811, 2791]\naq = dict(k=200, porosity=0.2, mu_w=0.55, ct=7e-6, re=9200, h=100, theta_deg=140)\nveh = res.influx_van_everdingen_hurst(t, p, **aq)\nfet = res.influx_fetkovich(t, p, ra=46000, **aq)\nfor ti, a, b in zip(t, veh['We_rb'], fet['We_rb']):\n    print(f'{ti:7.1f} d   VEH {a/1e3:8.1f} Mbbl   Fetkovich {b/1e3:8.1f} Mbbl')",
+    "md:## 8. Carter-Tracy aquifer (no superposition needed)",
+    "ct = res.influx_carter_tracy(t, p, **aq)\nprint([round(x / 1e3) for x in ct['We_rb']], 'Mbbl')",
+    "md:## 9. Relative permeability tables for the simulator",
+    "print(res.eclipse_swof(res.swof_table(swc=0.2, sor=0.25, nw=2.5, no=2.0, n_rows=10, pc_max=4)))\nprint(res.eclipse_sgof(res.sgof_table(swc=0.2, sgc=0.05, sorg=0.15, n_rows=8)))",
+    "md:## 10. Heterogeneity: Dykstra-Parsons and Lorenz",
+    "k_layers = [320, 150, 85, 40, 18, 7]\nh_layers = [8, 12, 10, 15, 9, 6]\nprint('V =', round(res.dykstra_parsons_coefficient(k_layers), 3), '  Lorenz =', round(res.lorenz_coefficient(k_layers, h_layers), 3))"
 ]
 
 ADE = [
@@ -90,6 +100,12 @@ ADE = [
     "import numpy as np\nmd = [0, 2000, 2300, 2600, 2900, 3200, 3500, 4500, 6000]\ninc = [0, 0, 6, 12, 18, 24, 28, 28, 28]\nazi = [0, 0, 40, 41, 42, 42, 43, 43, 43]\nt = dr.survey_trajectory(md, inc, azi)\nprint('    MD      TVD    North     East   DLS')\nfor row in zip(md, t['tvd'], t['north'], t['east'], t['dls_deg_100ft']):\n    print('{:6.0f} {:8.1f} {:8.1f} {:8.1f} {:5.2f}'.format(*row))\nprint('closure', round(t['closure_ft'], 1), 'ft at', round(t['closure_azimuth_deg'], 1), 'deg')\ndr.build_hold_profile(kop=2000, build_rate_deg_100ft=2.0, target_tvd=10000, target_departure=3000)",
     "md:## 9. Primary cement job: 9-5/8 in casing in 12-1/4 in hole, 3,000 ft of annulus, 30% excess",
     "dr.cement_volume(12.25, 9.625, 8.681, annular_length_ft=3000, excess=0.3)",
+    "md:## 10. Kill sheet (wait-and-weight)",
+    "ks = dr.kill_sheet(tvd=11200, mud_ppg=11.0, sidpp=420, sicp=610, scr_pressure=750, pump_output_bbl_stk=0.102, string_volume_bbl=195, annulus_volume_bbl=640)\n{k: (round(v, 1) if isinstance(v, float) else v) for k, v in ks.items() if not k.startswith('schedule')}",
+    "md:## 11. Kick tolerance and surge/swab",
+    "print(dr.kick_tolerance(shoe_tvd=6000, well_tvd=11200, frac_gradient_ppg=15.2, mud_ppg=11.0, kick_intensity_ppg=0.5, hole_diameter_in=8.5, pipe_od_in=5))\nprint(dr.surge_swab_pressure(pipe_speed_ft_min=90, d_hole=8.5, d_pipe_od=5, d_pipe_id=4.276, rho=11, pv=22, yp=14, length=11000, depth_tvd=11200))",
+    "md:## 12. Torque and drag along the survey (soft string)",
+    "md = [0, 2000, 2300, 2600, 2900, 3200, 3500, 4500, 6000]\nfor mode in ('pickup', 'slackoff', 'rotating'):\n    r = dr.torque_drag(md, [0, 0, 6, 12, 18, 24, 28, 28, 28], [0, 0, 40, 41, 42, 42, 43, 43, 43], pipe_weight_lb_ft=21.9, pipe_od_in=6.5, mud_ppg=11, friction_factor=0.25, mode=mode)\n    print(f\"{mode:9s} hook load {r['hook_load_lbf']:8.0f} lbf   torque {r['surface_torque_ftlbf']:6.0f} ft-lbf\")"
 ]
 
 PRODUCTION = [
@@ -107,6 +123,14 @@ PRODUCTION = [
     "rng = np.random.default_rng(1)\nt = np.arange(0, 720, 30.0)\nq = np.asarray(pr.arps_rate(t, 900, 0.0035, 0.8)) * np.exp(rng.normal(0, 0.03, t.size))\nfit = pr.fit_arps(t, q)\nprint(fit)\neur = pr.arps_eur(fit['qi'], fit['Di'], fit['b'], q_limit=30)\nprint(f\"EUR to 30 STB/d: {eur['EUR']/1e3:.0f} MSTB after {eur['t_limit_days']/365.25:.1f} years\")\ntt = np.linspace(0, eur['t_limit_days'], 300)\nplt.semilogy(t, q, 'o', tt, pr.arps_rate(tt, fit['qi'], fit['Di'], fit['b'])); plt.xlabel('days'); plt.ylabel('STB/d'); plt.show()",
     "md:## 6. Gas-well deliverability from a four-point test",
     "pwf = [3150, 2900, 2550, 2100]; qg = [2100, 3900, 5800, 7600]\nprint('back-pressure:', pr.backpressure_fit(3400, pwf, qg))\nprint('LIT:          ', pr.lit_fit(3400, pwf, qg))",
+    "md:## 7. Dry-gas well bottom-hole pressure (average T and z)",
+    "for q in (500, 3000, 8000):\n    r = pr.gas_well_flowing_bhp(p_wh=900, q_gas=q, md=10500, tvd=10000, d_in=2.441, gamma_g=0.68, T_wh=110, T_bh=240)\n    print(f\"{q:5d} Mscf/d -> pwf {r['pwf_psia']:6.0f} psia\")",
+    "md:## 8. Continuous gas-lift design",
+    "g = pr.gas_lift_design(p_avg=2600, J=3.0, q_target=1000, p_wh=150, gor_formation=300, api=32, gamma_g=0.75, T_wh=100, T_bh=200, depth=8000, d_in=2.992, p_inj_surface=1200, water_cut=0.5)\nprint({k: round(v, 1) for k, v in g.items() if isinstance(v, float)})\nplt.plot(g['tubing_lower']['p_psia'], g['tubing_lower']['depth_ft'], label='below injection (formation GOR)')\nplt.plot(g['tubing_upper']['p_psia'], g['tubing_upper']['depth_ft'], label='above injection (total GOR)')\nplt.plot(g['casing']['p_psia'], g['casing']['depth_ft'], label='casing gas')\nplt.gca().invert_yaxis(); plt.xlabel('p, psia'); plt.ylabel('depth, ft'); plt.legend(); plt.show()",
+    "md:## 9. ESP sizing (total dynamic head)",
+    "pr.esp_design(q_liquid=2000, p_avg=2500, J=3.0, pump_depth=6500, perf_depth=7000, p_wh=150, fluid_sg=1.03, tubing_id_in=2.992, head_per_stage_ft=25, hp_per_stage=0.25)",
+    "md:## 10. Modified hyperbolic decline for a tight well",
+    "tt = np.linspace(0, 365 * 20, 400)\nplt.semilogy(tt / 365, pr.modified_hyperbolic_rate(tt, 1000, 0.01, 1.3, 0.0002), label='modified hyperbolic')\nplt.semilogy(tt / 365, pr.arps_rate(tt, 1000, 0.01, 1.3), '--', label='pure hyperbolic b=1.3')\nplt.xlabel('years'); plt.ylabel('STB/d'); plt.legend(); plt.show()\nprint('20-yr cumulative, MSTB:', round(pr.modified_hyperbolic_cumulative(7300, 1000, 0.01, 1.3, 0.0002) / 1e3))"
 ]
 
 WELL_TEST = [
@@ -119,6 +143,10 @@ WELL_TEST = [
     "te = np.array([wt.agarwal_equivalent_time(x, tp) for x in dt])\nd = wt.bourdet_derivative(te, pws - pwf_shut, L=0.15)\nplt.loglog(te, pws - pwf_shut, 'o', ms=3, label='Δp')\nplt.loglog(te, d['derivative'], 's', ms=3, label=\"Δp' (Bourdet)\")\nplt.xlabel('equivalent time, h'); plt.ylabel('psi'); plt.legend(); plt.title('Buildup diagnostic'); plt.show()",
     "md:## Gas well: real-gas pseudo-pressure",
     "tab = wt.pseudo_pressure_table(p_max=5000, T=220, gamma_g=0.68, n_points=8)\nfor p, m in zip(tab['p_psia'], tab['m_psia2_cp']):\n    print(f'{p:7.0f} psia   m(p) = {m:.4e} psia²/cp')",
+    "md:## Automatic type-curve match (wellbore storage + skin)\nA drawdown with storage, matched by non-linear regression of k, skin and C.",
+    "kw = dict(q=500, mu=1.0, Bo=1.2, h=50, porosity=0.15, ct=1e-5, rw=0.3)\nt = np.geomspace(0.001, 100, 60)\ndp = np.array(wt.wbs_skin_pressure(t, k=25, skin=3, C=0.02, **kw)) * np.exp(rng.normal(0, 0.01, t.size))\nfit = wt.fit_wbs_skin(t, dp, **kw)\nprint({k: round(v, 4) for k, v in fit.items() if k != 'dp_model'})\nplt.loglog(t, dp, 'o', ms=3, label='data'); plt.loglog(t, fit['dp_model'], label='match'); plt.xlabel('h'); plt.ylabel('Δp, psi'); plt.legend(); plt.show()",
+    "md:## Sealing fault: the semilog slope doubles",
+    "tt = np.geomspace(0.01, 1000, 80)\np_f = [wt.pressure_with_sealing_fault(x, q=500, pi=4000, mu=1, Bo=1.2, k=50, h=40, porosity=0.2, ct=1e-5, rw=0.3, fault_distance=300) for x in tt]\nplt.semilogx(tt, p_f); plt.xlabel('h'); plt.ylabel('pwf, psia'); plt.title('Drawdown near a fault 300 ft away'); plt.show()"
 ]
 
 PETRO = [
@@ -130,6 +158,10 @@ PETRO = [
     "md:## Full quick-look with three saturation models",
     "for m in ('archie', 'simandoux', 'indonesia'):\n    s = pp.quicklook(c['DEPT'], c['GR'], c['RT'], c['RHOB'], c['NPHI'], rw=0.05, sw_method=m)['summary']\n    print(f\"{m:10s} net pay {s['net_pay_ft']:5.1f} ft  phi {s['phi_avg_pay']:.3f}  Sw {s['sw_avg_pay']:.3f}  HCPV {s['hcpv_ft']:.2f} ft\")",
     "r = pp.quicklook(c['DEPT'], c['GR'], c['RT'], c['RHOB'], c['NPHI'], rw=0.05)\nfig, axs = plt.subplots(1, 3, figsize=(8, 6), sharey=True)\naxs[0].plot(c['GR'], z, 'g', lw=0.7); axs[0].set_xlabel('GR')\naxs[1].plot(r['phie'], z, lw=0.7); axs[1].set_xlabel('φe')\naxs[2].plot(r['sw'], z, lw=0.7); axs[2].fill_betweenx(z, 0, 1, where=r['net_pay'], alpha=0.3, color='orange'); axs[2].set_xlabel('Sw')\naxs[0].invert_yaxis(); plt.show()",
+    "md:## Pickett regression: m and Rw\nPickett needs a water zone with a spread of porosity; the synthetic sand above has nearly constant porosity, so we use a separate synthetic water-bearing interval (Rw = 0.045, m = 2.15).",
+    "phi_w = np.random.default_rng(5).uniform(0.08, 0.30, 40)\nrt_w = 0.045 / phi_w**2.15 * np.exp(np.random.default_rng(6).normal(0, 0.05, 40))\nprint(pp.pickett_fit(rt_w, phi_w))",
+    "md:## Waxman-Smits (clay-bound conductivity)",
+    "B = pp.juhasz_b(temp_c=85, rw=0.05)\nfor qv in (0.0, 0.1, 0.3):\n    print(f'Qv={qv}: Sw = {pp.waxman_smits_sw(rt=20, phi=0.2, rw=0.05, qv=qv, B=B):.3f}')"
 ]
 
 if __name__ == "__main__":

@@ -88,3 +88,26 @@ def ipr_curve(p_avg: float, J: float, pb: float | None = None, n_points: int = 3
     return {"pwf": pwf.tolist(), "q": [composite_ipr(x, p_avg, pbe, J) if pbe < p_avg else
                                       J * p_avg / 1.8 * (1 - 0.2 * x / p_avg - 0.8 * (x / p_avg) ** 2)
                                       for x in pwf]}
+
+
+def fetkovich_ipr_fit(p_avg: float, pwf: list[float], q: list[float]) -> dict:
+    """Fit Fetkovich's (1973) oil-well IPR q = C (p̄² - pwf²)^n to a multi-rate
+    test. Returns ``{"C", "n", "AOF"}`` (AOF at pwf = 0)."""
+    dp2 = p_avg**2 - np.asarray(pwf, float) ** 2
+    n, logc = np.polyfit(np.log10(dp2), np.log10(np.asarray(q, float)), 1)
+    c = 10.0**logc
+    return {"C": float(c), "n": float(n), "AOF": float(c * p_avg ** (2 * n))}
+
+
+def fetkovich_ipr_rate(pwf: float, p_avg: float, C: float, n: float, p_avg_future: float | None = None) -> float:
+    """Oil rate from Fetkovich's IPR, optionally at a future average pressure
+    (C scales with p̄f/p̄p, Fetkovich 1973), STB/d."""
+    if p_avg_future is None:
+        return C * (p_avg**2 - pwf**2) ** n
+    cf = C * p_avg_future / p_avg
+    return cf * max(p_avg_future**2 - pwf**2, 0.0) ** n
+
+
+def vogel_future_qmax(qmax_present: float, p_avg_present: float, p_avg_future: float) -> float:
+    """Future Vogel AOF by Fetkovich's approximation, qmax,f = qmax,p (p̄f/p̄p)³."""
+    return qmax_present * (p_avg_future / p_avg_present) ** 3

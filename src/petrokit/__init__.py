@@ -21,6 +21,6 @@ All functions take oilfield units as plain floats, or pint quantities
 from . import drilling, petrophysics, production, pvt, reservoir, well_test
 from .units import Q_, ureg
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 __all__ = ["pvt", "reservoir", "production", "drilling", "well_test", "petrophysics", "Q_", "ureg",
            "__version__"]

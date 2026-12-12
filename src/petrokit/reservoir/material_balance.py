@@ -114,3 +114,40 @@ def p_over_z_ogip(p: list[float], z: list[float], Gp: list[float]) -> dict:
     r2 = 1.0 - float(np.sum((y - pred) ** 2)) / (float(np.sum((y - y.mean()) ** 2)) or 1.0)
     return {"G_scf": float(-intercept / slope), "pi_over_zi": float(intercept),
             "slope": float(slope), "r2": r2}
+
+
+def campbell_plot_data(F: list[float], Et: list[float]) -> dict:
+    """Campbell plot (F/Et vs F) for an oil reservoir. A horizontal line at N
+    indicates a volumetric reservoir; a rising trend indicates water influx or
+    an underestimated gas cap.
+
+    Returns ``{"x_F": [...], "y_F_over_Et": [...], "trend_slope": ...}``.
+    """
+    F, Et = _arr(F), _arr(Et)
+    m = Et > 0
+    y = F[m] / Et[m]
+    slope = float(np.polyfit(F[m], y, 1)[0]) if m.sum() > 1 else 0.0
+    return {"x_F": F[m].tolist(), "y_F_over_Et": y.tolist(), "trend_slope": slope}
+
+
+def cole_plot_data(Gp: list[float], Bg: list[float], Bgi: float, Wp: list[float] | None = None,
+                   Bw: float = 1.0) -> dict:
+    """Cole plot for a gas reservoir: (Gp Bg + Wp Bw) / (Bg - Bgi) vs Gp.
+    Constant = volumetric (equals G); rising = water drive.
+
+    Args:
+        Gp: cumulative gas, scf.
+        Bg: gas FVF at each step, rb/scf (any consistent unit with Bgi and Bw).
+        Bgi: initial gas FVF.
+        Wp: cumulative water produced (default zero).
+        Bw: water FVF.
+
+    Returns:
+        ``{"x_Gp": [...], "y": [...], "trend_slope": ...}``
+    """
+    Gp, Bg = _arr(Gp), _arr(Bg)
+    Wp = np.zeros_like(Gp) if Wp is None else _arr(Wp)
+    m = Bg > Bgi
+    y = (Gp[m] * Bg[m] + Wp[m] * Bw) / (Bg[m] - Bgi)
+    slope = float(np.polyfit(Gp[m], y, 1)[0]) if m.sum() > 1 else 0.0
+    return {"x_Gp": Gp[m].tolist(), "y": y.tolist(), "trend_slope": slope}

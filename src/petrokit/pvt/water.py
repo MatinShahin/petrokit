@@ -33,3 +33,37 @@ def water_density_from_salinity(salinity_wt_pct: float) -> float:
     """
     s = salinity_wt_pct
     return 62.368 + 0.438603 * s + 1.60074e-3 * s**2
+
+
+@field_units(p="psi", T="degF")
+def water_viscosity_mccain(p: float, T: float, salinity_wt_pct: float = 0.0) -> float:
+    """Brine viscosity, McCain (1990), cp.
+
+    μw1 = A T^-B at atmospheric pressure (A, B polynomials in salinity S, wt%),
+    then μw / μw1 = 0.9994 + 4.0295e-5 p + 3.1062e-9 p². Valid 100-400 °F,
+    S < 26 wt%.
+
+    Args:
+        p: pressure, psia.
+        T: temperature, °F.
+        salinity_wt_pct: total dissolved solids, weight percent.
+    """
+    s = salinity_wt_pct
+    a = 109.574 - 8.40564 * s + 0.313314 * s**2 + 8.72213e-3 * s**3
+    b = 1.12166 - 2.63951e-2 * s + 6.79461e-4 * s**2 + 5.47119e-5 * s**3 - 1.55586e-6 * s**4
+    mu1 = a * T**-b
+    return mu1 * (0.9994 + 4.0295e-5 * p + 3.1062e-9 * p * p)
+
+
+@field_units(p="psi", T="degF")
+def water_compressibility_osif(p: float, T: float, salinity_g_per_l: float = 0.0) -> float:
+    """Isothermal compressibility of gas-free brine, Osif (1988), 1/psi.
+
+    cw = 1 / (7.033 p + 541.5 C - 537 T + 403300), C in g/L NaCl.
+
+    Args:
+        p: pressure, psia.
+        T: temperature, °F.
+        salinity_g_per_l: NaCl concentration, g/L (1 wt% ≈ 10 g/L).
+    """
+    return 1.0 / (7.033 * p + 541.5 * salinity_g_per_l - 537.0 * T + 403300.0)

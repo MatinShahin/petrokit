@@ -225,25 +225,43 @@ def tubing_pressure_traverse(p_wh: float, q_oil: float, gor: float, api: float, 
         dict with ``pwf_psia`` and the profile lists ``depth_ft``, ``p_psia``,
         ``holdup`` and ``pattern``.
     """
+    prof = march_pressure(p_wh, 0.0, depth, q_oil, gor, api, gamma_g, T_wh, T_bh, depth, d_in, water_cut,
+                          gamma_w, angle_deg, sigma, roughness_in, n_steps)
+    p, depths, ps, hls, pats = prof["p_end"], prof["depth_ft"], prof["p_psia"], prof["holdup"], prof["pattern"]
+    return {"pwf_psia": p, "depth_ft": depths, "p_psia": ps, "holdup": hls, "pattern": pats}
+
+
+def march_pressure(p_start: float, z_start: float, z_end: float, q_oil: float, gor: float, api: float,
+                   gamma_g: float, T_wh: float, T_bh: float, total_depth: float, d_in: float,
+                   water_cut: float = 0.0, gamma_w: float = 1.07, angle_deg: float = 90.0, sigma: float = 30.0,
+                   roughness_in: float = 0.0006, n_steps: int = 50) -> dict:
+    """Integrate the Beggs-Brill gradient between two depths, downward
+    (z_end > z_start) or upward (z_end < z_start).
+
+    Temperature is linear between T_wh at z = 0 and T_bh at ``total_depth``.
+
+    Returns:
+        ``{"p_end", "depth_ft", "p_psia", "holdup", "pattern"}``
+    """
     q_water = q_oil * water_cut / (1.0 - water_cut) if water_cut < 1 else 0.0
-    dz = depth / n_steps
-    p = p_wh
-    depths, ps, hls, pats = [0.0], [p], [], []
+    dz = (z_end - z_start) / n_steps
 
     def grad(pp, zz):
-        T = T_wh + (T_bh - T_wh) * zz / depth
-        s = _insitu(max(pp, 14.7), T, q_oil, q_water, gor, api, gamma_g, gamma_w, d_in, sigma)
-        return beggs_brill_gradient(s["vsl"], s["vsg"], s["rho_l"], s["rho_g"], s["mu_l"], s["mu_g"],
-                                    s["sigma"], d_in, angle_deg, max(pp, 14.7), roughness_in)
+        T = T_wh + (T_bh - T_wh) * zz / total_depth
+        st = _insitu(max(pp, 14.7), T, q_oil, q_water, gor, api, gamma_g, gamma_w, d_in, sigma)
+        return beggs_brill_gradient(st["vsl"], st["vsg"], st["rho_l"], st["rho_g"], st["mu_l"], st["mu_g"],
+                                    st["sigma"], d_in, angle_deg, max(pp, 14.7), roughness_in)
 
-    for i in range(n_steps):
-        z = i * dz
+    p, z = p_start, z_start
+    depths, ps, hls, pats = [z], [p], [], []
+    for _ in range(n_steps):
         g1 = grad(p, z)
         p_pred = p + g1["dpdz_total_psi_ft"] * dz
         g2 = grad(p_pred, z + dz)
         p = p + 0.5 * (g1["dpdz_total_psi_ft"] + g2["dpdz_total_psi_ft"]) * dz
-        depths.append(z + dz)
+        z += dz
+        depths.append(z)
         ps.append(p)
         hls.append(g1["holdup"])
         pats.append(g1["pattern"])
-    return {"pwf_psia": p, "depth_ft": depths, "p_psia": ps, "holdup": hls, "pattern": pats}
+    return {"p_end": p, "depth_ft": depths, "p_psia": ps, "holdup": hls, "pattern": pats}

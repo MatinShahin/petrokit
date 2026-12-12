@@ -56,3 +56,54 @@ def gas_rate_pseudo_pressure(k: float, h: float, m_avg: float, m_wf: float, T: f
     import math
 
     return k * h * (m_avg - m_wf) / (1422.0 * (T + 459.67) * (math.log(re / rw) - 0.75 + skin))
+
+
+def gas_horner_analysis(dt: list[float], pws: list[float], tp: float, pwf_shutin: float, q_gas: float,
+                        T: float, gamma_g: float, h: float, porosity: float, rw: float,
+                        window: list[float] | None = None) -> dict:
+    """Gas-well buildup, Horner analysis in real-gas pseudo-pressure.
+
+    k = 1637 q T / (m h), with q in Mscf/d, T in °R and m in psia²/cp per cycle;
+    s' = 1.151 [(m1hr - mwf)/m - log(k/(φ μi cti rw²)) + 3.23] (apparent skin,
+    includes any rate-dependent skin). μi and cti are evaluated at p*.
+
+    Args:
+        dt: shut-in times, hours.
+        pws: shut-in pressures, psia.
+        tp: producing time, hours.
+        pwf_shutin: flowing pressure at shut-in, psia.
+        q_gas: gas rate before shut-in, Mscf/d.
+        T: reservoir temperature, °F.
+        gamma_g: gas gravity.
+        h, porosity, rw: rock and well data.
+        window: [Δt_start, Δt_end] of the straight line (default: last half of the points).
+
+    Returns:
+        dict with m (psia²/cp/cycle), k, apparent skin, p* and m(p*).
+    """
+    import math
+
+    from ..pvt.gas import gas_compressibility, gas_viscosity_lge, z_factor
+
+    dt = np.asarray(dt, float)
+    pws = np.asarray(pws, float)
+    tab = pseudo_pressure_table(float(max(pws.max(), pwf_shutin) * 1.3), T, gamma_g, n_points=120)
+    mp = lambda p: np.interp(p, tab["p_psia"], tab["m_psia2_cp"])
+    m_ws, m_wf = mp(pws), float(mp(pwf_shutin))
+    x = np.log10((tp + dt) / dt)
+    if window is None:
+        sel = np.arange(len(dt)) >= len(dt) // 2
+    else:
+        sel = (dt >= window[0]) & (dt <= window[1])
+    slope, intercept = np.polyfit(x[sel], m_ws[sel], 1)
+    m = -slope
+    k = 1637.0 * q_gas * (T + 459.67) / (m * h)
+    m_star = intercept
+    p_star = float(np.interp(m_star, tab["m_psia2_cp"], tab["p_psia"]))
+    z = z_factor(p_star, T, gamma_g)
+    mu_i = gas_viscosity_lge(p_star, T, gamma_g, z)
+    ct_i = gas_compressibility(p_star, T, gamma_g)
+    m1 = m_star - m * math.log10(tp + 1.0)
+    s = 1.151 * ((m1 - m_wf) / m - math.log10(k / (porosity * mu_i * ct_i * rw * rw)) + 3.23)
+    return {"m_psia2_cp_cycle": float(m), "k_md": float(k), "skin_apparent": float(s), "p_star_psia": p_star,
+            "m_star_psia2_cp": float(m_star), "mu_i_cp": mu_i, "ct_i_1_psi": ct_i}
