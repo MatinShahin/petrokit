@@ -1,5 +1,5 @@
 site_name: petrokit
-site_description: Petroleum engineering toolkit - PVT, reservoir, production, drilling, well testing, petrophysics
+site_description: Petroleum engineering toolkit - PVT, reservoir, production, drilling, well testing, RTA, petrophysics, economics
 site_author: Matin Shahin
 repo_url: https://github.com/matinshahin/petrokit
 theme:
@@ -31,7 +31,9 @@ nav:
       - Production: api/production.md
       - Drilling: api/drilling.md
       - Well testing: api/well_test.md
+      - Rate transient analysis: api/rta.md
       - Petrophysics: api/petrophysics.md
+      - Economics: api/economics.md
   - Function index: functions.md
   - AI assistants (MCP and skill): ai.md
   - References: references.md

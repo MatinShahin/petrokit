@@ -12,15 +12,19 @@ Subpackages
   fracture pressure
 - :mod:`petrokit.well_test`  drawdown and buildup analysis, derivative,
   superposition, wellbore storage, gas pseudo-pressure
+- :mod:`petrokit.rta`        rate transient analysis: material-balance time,
+  Blasingame and NPI diagnostics, flowing material balance, linear flow
 - :mod:`petrokit.petrophysics` shale volume, porosity, saturation, permeability,
   LAS reading and quick-look interpretation
+- :mod:`petrokit.economics`  NPV, IRR, payout, well cash flow with WI/NRI and
+  taxes, breakeven price, tornado sensitivity
 
 All functions take oilfield units as plain floats, or pint quantities
 (``petrokit.Q_``) that are converted automatically.
 """
-from . import drilling, petrophysics, production, pvt, reservoir, well_test
+from . import drilling, economics, petrophysics, production, pvt, reservoir, rta, well_test
 from .units import Q_, ureg
 
-__version__ = "0.4.0"
-__all__ = ["pvt", "reservoir", "production", "drilling", "well_test", "petrophysics", "Q_", "ureg",
+__version__ = "0.5.0"
+__all__ = ["pvt", "reservoir", "production", "drilling", "well_test", "rta", "petrophysics", "economics", "Q_", "ureg",
            "__version__"]

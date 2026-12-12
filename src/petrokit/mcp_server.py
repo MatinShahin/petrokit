@@ -15,10 +15,10 @@ import functools
 import inspect
 import math
 
-from . import drilling, petrophysics, production, pvt, reservoir, well_test
+from . import drilling, economics, petrophysics, production, pvt, reservoir, rta, well_test
 
 MODULES = {"pvt": pvt, "reservoir": reservoir, "production": production, "drilling": drilling,
-           "well_test": well_test, "petrophysics": petrophysics}
+           "well_test": well_test, "rta": rta, "petrophysics": petrophysics, "economics": economics}
 
 
 def iter_functions():
@@ -98,7 +98,9 @@ def build_server():
             "Petroleum engineering calculations: PVT, reservoir (material balance, aquifers, "
             "inflow), production (Beggs-Brill VLP, nodal analysis, chokes, decline curves, gas "
             "wells), drilling (hydraulics, casing, directional, well control), well testing "
-            "(Horner, derivative) and petrophysics (Vsh, porosity, Sw, LAS quick-look). All "
+            "(Horner, derivative, model matching), rate transient analysis (Blasingame, NPI, flowing "
+            "material balance, linear flow), petrophysics (Vsh, porosity, Sw, LAS quick-look) and "
+            "economics (NPV, IRR, payout, well cash flow, breakeven, tornado). All "
             "inputs and outputs are oilfield units as stated in each tool description (psia, °F, "
             "ft, md, cp, STB/d, ppg, gpm). Convert user values to these units before calling, and "
             "report the method name with the result."

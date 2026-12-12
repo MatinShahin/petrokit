@@ -202,6 +202,16 @@
 - `wbs_skin_pressure(t, q, mu, Bo, k, h, porosity, ct, rw, skin, C)`: Pressure change Δp(t) for a constant-rate drawdown with wellbore storage
 - `wellbore_storage_coefficient(q, Bo, t, dp)`: Wellbore storage coefficient from a point on the unit-slope line, bbl/psi.
 
+### `petrokit.rta`: Rate transient analysis
+
+- `blasingame_variables(t, q, pwf, pi, Np, smoothing)`: Blasingame diagnostic functions versus material-balance time.
+- `cumulative_production(t, q)`: Cumulative production by trapezoidal integration of rate (rate × time units).
+- `flowing_material_balance(q, pwf, Np, pi, ct, fit_from_index)`: Flowing material balance for a slightly compressible (undersaturated)
+- `linear_flow_analysis(t_hours, dp, q, Bo, mu, h, porosity, ct, window)`: Square-root-of-time analysis of linear flow to a hydraulic fracture
+- `linear_flow_pressure(t_hours, q, Bo, mu, h, porosity, ct, k, xf)`: Pressure drop during linear flow to an infinite-conductivity fracture, psi.
+- `material_balance_time(q, Np)`: Material-balance (superposition) time tc = Np / q, days.
+- `npi_variables(t, q, pwf, pi, Np, smoothing)`: Normalised pressure integral (NPI) diagnostics versus material-balance time.
+
 ### `petrokit.petrophysics`: Petrophysics and well logs
 
 - `archie_sw(rt, phi, rw, a, m, n)`: Archie water saturation Sw = (a Rw / (φ^m Rt))^(1/n), clipped to [0, 1].
@@ -227,3 +237,15 @@
 - `simandoux_sw(rt, phi, vsh, rw, rsh, a, m)`: Simandoux (1963) shaly-sand water saturation (n = 2), clipped to [0, 1].
 - `vshale(gr, gr_clean, gr_shale, method)`: Shale volume from gamma ray.
 - `waxman_smits_sw(rt, phi, rw, qv, B, a, m_star, n_star)`: Waxman-Smits (1968) shaly-sand water saturation, solved numerically.
+
+### `petrokit.economics`: Economics
+
+- `breakeven_oil_price(oil_bbl, gas_mscf, target_npv, low, high, options)`: Flat oil price at which the well's NPV equals ``target_npv`` (default 0),
+- `cashflow_tornado(oil_bbl, gas_mscf, change, variables, options)`: Tornado sensitivity of NPV to ± ``change`` (fraction) in selected inputs.
+- `discount_factors(n_periods, rate, periods_per_year, mid_period)`: Discount factors 1/(1+i)^t for periods 0..n-1.
+- `irr(cash_flows, periods_per_year)`: Internal rate of return (annual, effective), the rate where NPV = 0.
+- `monthly_volumes_from_arps(qi, Di_annual_nominal, b, months)`: Monthly volumes from an Arps decline (exact difference of cumulative).
+- `npv(cash_flows, rate, periods_per_year, mid_period)`: Net present value; the first cash flow is at time 0 (undiscounted).
+- `payout_period(cash_flows)`: Payout (payback) time in periods, interpolated within the period where
+- `profitability_index(cash_flows, rate, periods_per_year)`: Profitability index = 1 + NPV / |PV of investments| (investments = negative cash flows).
+- `well_cashflow(oil_bbl, gas_mscf, water_bbl, oil_price, gas_price, ngl_yield_bbl_per_mmscf, ngl_price_fraction_of_oil, working_interest, net_revenue_interest, severance_tax_oil, severance_tax_gas, ad_valorem_tax, fixed_opex_per_month, variable_opex_per_boe, water_disposal_per_bbl, capex, abandonment_cost, price_escalation_annual, cost_escalation_annual, discount_rate, economic_limit)`: Monthly before-tax cash flow of a well with working interest (WI) and

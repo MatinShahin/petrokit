@@ -2,13 +2,13 @@
 
 # petrokit
 
-**An engineering toolkit for the whole well lifecycle: PVT, reservoir, production, drilling, well testing and petrophysics. Unit-safe, tested, and ready for AI assistants through MCP.**
+**An engineering toolkit for the whole well lifecycle: PVT, reservoir, production, drilling, well testing, rate transient analysis, petrophysics and economics. Unit-safe, tested, and ready for AI assistants through MCP.**
 
 [![tests](https://github.com/matinshahin/petrokit/actions/workflows/tests.yml/badge.svg)](https://github.com/matinshahin/petrokit/actions/workflows/tests.yml)
 [![docs](https://github.com/matinshahin/petrokit/actions/workflows/docs.yml/badge.svg)](https://matinshahin.github.io/petrokit)
 ![python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![license](https://img.shields.io/badge/license-MIT-green)
-![MCP](https://img.shields.io/badge/MCP-210%20tools-orange)
+![MCP](https://img.shields.io/badge/MCP-226%20tools-orange)
 
 <img src="https://raw.githubusercontent.com/matinshahin/petrokit/main/assets/nodal.gif" width="760" alt="Nodal analysis as the reservoir depletes, computed with petrokit">
 
@@ -16,10 +16,10 @@
 
 ## Why petrokit
 
-- **Covers the whole lifecycle.** Six modules, 210 functions: fluid properties and simulator PVT tables, material balance, aquifers and depletion forecasts, nodal analysis with two multiphase correlations, gas lift and ESP design, casing design (uniaxial and triaxial), torque and drag, hole cleaning, well-test model matching (homogeneous, closed, dual porosity), and LAS interpretation.
+- **Covers the whole lifecycle.** Eight modules, 226 functions: fluid properties and simulator PVT tables, material balance, aquifers and depletion forecasts, nodal analysis with two multiphase correlations, gas lift and ESP design, casing design (uniaxial and triaxial), torque and drag, hole cleaning, well-test model matching (homogeneous, closed, dual porosity), rate transient analysis, LAS interpretation, and well economics with NPV, IRR, payout and breakeven.
 - **Unit-safe.** Pass plain floats in oilfield units, or [pint](https://pint.readthedocs.io) quantities in any unit. Wrong dimensions raise an error instead of giving a silently wrong answer.
 - **Built for AI assistants.** `petrokit-mcp` serves every function as a Model Context Protocol tool, and a bundled Claude skill teaches the assistant how to use them. The assistant calls tested calculations instead of doing the arithmetic itself.
-- **Verifiable.** Every docstring states the equation, the reference and the unit of each argument. 210+ tests check against published API casing ratings, van Everdingen-Hurst tables, exact geometric and analytical solutions, and round trips on synthetic well tests and logs.
+- **Verifiable.** Every docstring states the equation, the reference and the unit of each argument. 226 tests check against published API casing ratings, van Everdingen-Hurst tables, exact geometric and analytical solutions, and round trips on synthetic well tests and logs.
 
 ## Modules
 
@@ -30,7 +30,9 @@
 | `petrokit.production` | Beggs-Brill and **Hagedorn-Brown** (vertical and deviated) gradients, tubing traverse up or down with black-oil PVT, nodal analysis, Vogel, composite and **Fetkovich and Jones-Blount-Glaze IPR** (with future IPR), **dry-gas well BHP** (static and flowing), **continuous gas-lift design with unloading-valve spacing**, **ESP sizing**, chokes, Turner/Coleman liquid loading, Arps and **modified hyperbolic** decline, gas deliverability (back-pressure, LIT) |
 | `petrokit.drilling` | Hydrostatics, barite weight-up, kick analysis, **kill sheet**, **kick tolerance**, **surge and swab**, Bingham (Hedstrom-number transition) and power-law hydraulics, Fann rheology, ECD, bit hydraulics and nozzle optimisation, API 5C3 casing design, directional surveys, build-and-hold design, **torque and drag (soft string)**, **triaxial (von Mises) stress**, **cuttings transport (Moore)**, **Bourgoyne-Young ROP model and fitting**, cementing, cost per foot, d-exponent, Eaton pore pressure, fracture gradient |
 | `petrokit.well_test` | Semilog drawdown, Horner and MDH buildup, Bourdet derivative, storage-and-skin type curves, **closed-circle and dual-porosity (Warren-Root) models with automatic matching**, sealing-fault model, superposition, wellbore storage, Agarwal time, pseudo-pressure, **gas Horner in m(p)** |
+| `petrokit.rta` | **Rate transient analysis:** material-balance time, Blasingame normalised rate with integral and derivative, normalised pressure integral (NPI), **flowing material balance** (oil in place and PI from production data), **√t linear-flow analysis** for fractured wells (xf√k) |
 | `petrokit.petrophysics` | LAS reader, shale volume, porosity, Archie, Simandoux, Indonesia, Waxman-Smits and **dual-water** Sw, **depth matching**, **Pickett regression**, Rwa, Rw from SP, temperature correction, Timur and Coates permeability, quick-look with cutoffs and net pay |
+| `petrokit.economics` | Discount factors (end- or mid-period), **NPV, IRR, payout, profitability index**, monthly **well cash flow** with WI/NRI, severance and ad valorem taxes, NGL, fixed and variable opex, escalation and economic limit, monthly volumes from Arps, **breakeven oil price**, **tornado sensitivity** |
 
 ## Install
 
@@ -43,7 +45,7 @@ pip install "petrokit[all]"     # + plotting, LAS (lasio), MCP
 ## Quick start
 
 ```python
-from petrokit import pvt, reservoir, production, drilling, well_test, petrophysics, Q_
+from petrokit import pvt, reservoir, production, drilling, well_test, rta, petrophysics, economics, Q_
 
 # Fluids
 pvt.oil_properties(p=2000, T=210, api=35, gamma_g=0.75, Rsb=650)
@@ -74,6 +76,14 @@ well_test.fit_model(t, dp, q=500, mu=1.0, Bo=1.2, h=50, porosity=0.15, ct=1e-5, 
 # Simulator-ready PVT
 print(pvt.eclipse_pvto(pvt.black_oil_table(T=210, api=35, gamma_g=0.75, Rsb=650, p_max=5000)))
 
+# Oil in place from production data (flowing material balance)
+rta.flowing_material_balance(q, pwf, Np, pi=4000, ct=1.5e-5)        # {'N_STB': 2.0e6, 'PI_STB_d_psi': 1.0, ...}
+
+# Is the well worth drilling?
+oil = economics.monthly_volumes_from_arps(qi=800, Di_annual_nominal=1.2, b=1.1, months=240)
+economics.well_cashflow(oil, oil_price=70, capex=8e6, net_revenue_interest=0.8)["summary"]
+economics.breakeven_oil_price(oil, options={"capex": 8e6})
+
 # Any units in, oilfield units out
 drilling.hydrostatic_pressure(Q_(1.44, "g/cm**3"), Q_(3000, "m"))   # 6150.6 psi
 ```
@@ -90,7 +100,7 @@ Every picture is computed with petrokit (`python scripts/make_gifs.py`).
 
 ## Notebooks
 
-[`examples/`](https://github.com/matinshahin/petrokit/tree/main/examples) has one executed notebook per discipline: [PVT](https://github.com/matinshahin/petrokit/blob/main/examples/01_pvt.ipynb), [reservoir](https://github.com/matinshahin/petrokit/blob/main/examples/02_reservoir.ipynb), [production](https://github.com/matinshahin/petrokit/blob/main/examples/03_production.ipynb), [drilling](https://github.com/matinshahin/petrokit/blob/main/examples/04_drilling.ipynb), [well testing](https://github.com/matinshahin/petrokit/blob/main/examples/05_well_test.ipynb) and [petrophysics](https://github.com/matinshahin/petrokit/blob/main/examples/06_petrophysics.ipynb).
+[`examples/`](https://github.com/matinshahin/petrokit/tree/main/examples) has one executed notebook per discipline: [PVT](https://github.com/matinshahin/petrokit/blob/main/examples/01_pvt.ipynb), [reservoir](https://github.com/matinshahin/petrokit/blob/main/examples/02_reservoir.ipynb), [production](https://github.com/matinshahin/petrokit/blob/main/examples/03_production.ipynb), [drilling](https://github.com/matinshahin/petrokit/blob/main/examples/04_drilling.ipynb), [well testing](https://github.com/matinshahin/petrokit/blob/main/examples/05_well_test.ipynb) and [petrophysics](https://github.com/matinshahin/petrokit/blob/main/examples/06_petrophysics.ipynb) and [RTA and economics](https://github.com/matinshahin/petrokit/blob/main/examples/07_rta_economics.ipynb).
 
 ## Use it from an AI assistant
 
@@ -124,7 +134,7 @@ Methods follow their original papers and the standard texts, including McCain, *
 
 ```bash
 pip install -e ".[dev]"
-pytest                                # 211 tests
+pytest                                # 226 tests
 python scripts/make_gifs.py           # animations
 python scripts/build_notebooks.py     # notebooks
 python scripts/gen_skill_index.py     # refresh skill and docs function index

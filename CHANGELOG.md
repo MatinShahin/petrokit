@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.5.0 (2026-12-12)
+
+### Added
+- **New module `petrokit.rta` (rate transient analysis):** cumulative production, material-balance time, Blasingame normalised rate with integral and integral-derivative, normalised pressure integral (NPI) with derivative, flowing material balance for undersaturated oil (OOIP and productivity index from flowing data), square-root-of-time linear-flow analysis for fractured wells (xf√k) and the linear-flow pressure solution.
+- **New module `petrokit.economics`:** discount factors (end- or mid-period), NPV, IRR, payout, profitability index; monthly well cash flow with working and net revenue interest, severance and ad valorem taxes, NGL, fixed/variable opex, water disposal, capex, abandonment, price and cost escalation and economic-limit truncation; monthly volumes from Arps declines; breakeven oil price; tornado sensitivity.
+- New notebook `07_rta_economics.ipynb`; 16 new MCP tools (226 total); 15 new tests (226 total).
+
 ## 0.4.0 (2026-12-12)
 
 ### Added

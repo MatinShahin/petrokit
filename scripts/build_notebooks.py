@@ -182,8 +182,26 @@ PETRO = [
     "print('dual water Swt:', round(pp.dual_water_sw(rt=12, phi_t=0.22, rw=0.05, rwb=0.25, swb=0.15), 3))\nshifted = np.interp(z - 2.5, z, np.nan_to_num(np.array(c['GR'], float)))\nprint(pp.depth_match(z, np.nan_to_num(np.array(c['GR'], float)), z, shifted, max_shift=10))"
 ]
 
+RTA_ECON = [
+    "md:# Rate transient analysis and well economics\n\nA boundary-dominated oil well produced at declining flowing pressure, analysed with `petrokit.rta`; then a monthly cash-flow model, breakeven price and tornado with `petrokit.economics`. The production data are synthetic, built with OOIP = 2.0 MMSTB, so we know the right answer.",
+    "import numpy as np\nimport matplotlib.pyplot as plt\nfrom petrokit import rta, economics as ec",
+    "N, ct, b, pi = 2e6, 1.5e-5, 1.0, 4000.0\nt = np.linspace(0, 1000, 201)\npwf = 1500 + 300 * np.exp(-t / 300)\nq = np.zeros_like(t); Np = np.zeros_like(t)\nq[0] = (pi - pwf[0]) / b\nfor i in range(1, len(t)):\n    dt = t[i] - t[i - 1]\n    q[i] = (pi - (Np[i - 1] + 0.5 * q[i - 1] * dt) / (N * ct) - pwf[i]) / (b + 0.5 * dt / (N * ct))\n    Np[i] = Np[i - 1] + 0.5 * (q[i - 1] + q[i]) * dt\nrng = np.random.default_rng(2)\nq_obs = q[1:] * np.exp(rng.normal(0, 0.01, t.size - 1))\nt, pwf, Np = t[1:], pwf[1:], rta.cumulative_production(np.r_[0, t[1:]], np.r_[q[0], q_obs])[1:]",
+    "md:## Flowing material balance: oil in place without shutting the well in",
+    "f = rta.flowing_material_balance(q_obs, pwf, Np, pi, ct)\nprint(f\"OOIP = {f['N_STB']/1e6:.2f} MMSTB, PI = {f['PI_STB_d_psi']:.3f} STB/d/psi, r² = {f['r2']:.4f}\")\nplt.plot(f['x'], f['y'], 'o', ms=3); xs = np.linspace(0, f['N_STB'], 10); plt.plot(xs, f['PI_STB_d_psi'] * (1 - xs / f['N_STB']))\nplt.xlabel('Np / (ct Δp), STB'); plt.ylabel('q / Δp, STB/d/psi'); plt.title('Flowing material balance'); plt.show()",
+    "md:## Blasingame diagnostics",
+    "bl = rta.blasingame_variables(t, q_obs, pwf, pi, Np)\nplt.loglog(bl['tc'], bl['q_over_dp'], '.', label='q/Δp')\nplt.loglog(bl['tc'], bl['q_over_dp_integral'], label='integral')\nplt.loglog(bl['tc'], [np.nan if v is None else v for v in bl['q_over_dp_integral_derivative']], label='integral derivative')\nplt.xlabel('material-balance time, days'); plt.legend(); plt.show()",
+    "md:## Linear flow in a fractured tight well: xf√k from the √t plot",
+    "th = np.geomspace(1, 2000, 40)\nkw = dict(Bo=1.2, mu=0.5, h=100, porosity=0.08, ct=1e-5)\ndp = [rta.linear_flow_pressure(x, 200, k=0.001, xf=300, **kw) for x in th]\nprint(rta.linear_flow_analysis(th, dp, [200] * 40, **kw))",
+    "md:## Well economics: 20-year monthly cash flow",
+    "oil = ec.monthly_volumes_from_arps(qi=800, Di_annual_nominal=1.2, b=1.1, months=240)\ngas = ec.monthly_volumes_from_arps(qi=1500, Di_annual_nominal=1.2, b=1.1, months=240)\nw = ec.well_cashflow(oil, gas, water_bbl=np.array(oil) * 0.5, oil_price=70, gas_price=3, ngl_yield_bbl_per_mmscf=80, capex=8e6, working_interest=1.0, net_revenue_interest=0.8)\n{k: (round(v, 3) if isinstance(v, float) else v) for k, v in w['summary'].items()}",
+    "plt.plot(np.array(w['month']) / 12, np.array(w['cumulative_cash_flow']) / 1e6)\nplt.axhline(0, color='gray', lw=0.8); plt.xlabel('years'); plt.ylabel('cumulative cash flow, $MM'); plt.title('Payout'); plt.show()",
+    "md:## Breakeven oil price and tornado",
+    "print('breakeven oil price: $%.2f/bbl' % ec.breakeven_oil_price(oil, gas, options={'capex': 8e6, 'water_bbl': np.array(oil) * 0.5}))\nt_ = ec.cashflow_tornado(oil, gas, change=0.2)\nfor bar in t_['bars']:\n    print(f\"{bar['variable']:22s} NPV {bar['NPV_low']/1e6:6.2f} to {bar['NPV_high']/1e6:6.2f} $MM\")",
+]
+
 if __name__ == "__main__":
     for name, cells in [("01_pvt", MCCAIN), ("02_reservoir", AHMED), ("03_production", PRODUCTION),
-                        ("04_drilling", ADE), ("05_well_test", WELL_TEST), ("06_petrophysics", PETRO)]:
+                        ("04_drilling", ADE), ("05_well_test", WELL_TEST), ("06_petrophysics", PETRO),
+                        ("07_rta_economics", RTA_ECON)]:
         nbf.write(nb(cells), OUT / f"{name}.ipynb")
         print("wrote", name)

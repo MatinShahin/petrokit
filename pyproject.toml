@@ -4,13 +4,13 @@ build-backend = "hatchling.build"
 
 [project]
 name = "petrokit"
-version = "0.4.0"
-description = "Petroleum engineering toolkit: PVT, reservoir, production, drilling, well testing and petrophysics. Unit-safe, tested, with an MCP server and a Claude skill."
+version = "0.5.0"
+description = "Petroleum engineering toolkit: PVT, reservoir, production, drilling, well testing, rate transient analysis, petrophysics and economics. Unit-safe, tested, with an MCP server and a Claude skill."
 readme = "README.md"
 license = { text = "MIT" }
 authors = [{ name = "Matin Shahin" }]
 requires-python = ">=3.10"
-keywords = ["petroleum engineering", "reservoir engineering", "production engineering", "PVT", "drilling", "well testing", "petrophysics", "well logs", "LAS", "nodal analysis", "oil and gas", "MCP"]
+keywords = ["petroleum engineering", "reservoir engineering", "production engineering", "PVT", "drilling", "well testing", "petrophysics", "well logs", "LAS", "nodal analysis", "rate transient analysis", "decline curve", "well economics", "NPV", "oil and gas", "MCP"]
 classifiers = [
   "Programming Language :: Python :: 3",
   "License :: OSI Approved :: MIT License",

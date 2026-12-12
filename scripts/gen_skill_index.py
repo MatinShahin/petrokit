@@ -13,7 +13,7 @@ from petrokit.mcp_server import MODULES
 
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 TITLES = {"pvt": "PVT", "reservoir": "Reservoir engineering", "production": "Production engineering",
-          "drilling": "Drilling engineering", "well_test": "Pressure-transient analysis",
+          "drilling": "Drilling engineering", "well_test": "Pressure-transient analysis", "rta": "Rate transient analysis", "economics": "Economics",
           "petrophysics": "Petrophysics and well logs"}
 
 

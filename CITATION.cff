@@ -1,10 +1,10 @@
 cff-version: 1.2.0
 message: "If you use petrokit, please cite it as below."
-title: "petrokit: a petroleum engineering toolkit for PVT, reservoir, production, drilling, well testing and petrophysics"
+title: "petrokit: a petroleum engineering toolkit for PVT, reservoir, production, drilling, well testing, rate transient analysis, petrophysics and economics"
 authors:
   - family-names: Shahin
     given-names: Matin
-version: 0.4.0
+version: 0.5.0
 date-released: 2026-12-12
 license: MIT
 repository-code: "https://github.com/matinshahin/petrokit"
