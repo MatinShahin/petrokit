@@ -10,7 +10,7 @@
 ### Changed
 - Laplace inversion: aquifer (WD, pD) and well-test models now use the fixed-Talbot method with overflow-safe Bessel ratios instead of Gaver-Stehfest. Stehfest returned NaN at very small dimensionless times (Bessel underflow) and could oscillate at extreme parameters. WD now matches Edwardson's polynomials to four digits from tD = 1e-6 to 1e3.
 - Verification: van Everdingen-Hurst influx converted back to pressure with the independent constant-rate solution reproduces the input within 0.1% (now a permanent test).
-- Carter-Tracy: accuracy statement corrected (error depends on the pressure-history shape, 15 to 35 percent low for accelerating decline or sparse points); van Everdingen-Hurst recommended.
+- Carter-Tracy: accuracy statement corrected (error depends on the pressure-history shape, 15-35% low for accelerating decline or sparse points); van Everdingen-Hurst recommended.
 - z-factor docstrings flag the near-critical region (Tpr < 1.1, 1 < Ppr < 2) where DAK and Hall-Yarborough can differ by more than 10%.
 - `oil_properties` accepts the argument `co`, a measured undersaturated compressibility; docstring notes that Vasquez-Beggs can give Bo slightly below 1 for near-dead oils with a very low bubble point at high pressure.
 - Negative skin in the well-test models uses the effective-wellbore-radius form (early-time pressures no longer go negative).
@@ -31,12 +31,12 @@
 - Every public function now has its own test (199 tests); all 209 MCP tools called end to end; README examples executed.
 - Every MCP tool description lists every argument with its unit (new argument glossary).
 - Fixed: Vogel and composite IPR returned a negative rate when pwf exceeded the average reservoir pressure (now 0); drilling pressure-loss functions divided by zero at zero flow (now return zero loss); ESP design gave a misleading reason when the rate exceeded the AOF; surge/swab with a static pipe.
-- Verified on Python 3.10 to 3.13 and with the minimum dependency versions (numpy 1.23.5, scipy 1.9.3, pint 0.22); MCP extra now requires `mcp>=1.22` (older SDKs fail to import with current pydantic).
+- Verified on Python 3.10-3.13 and with the minimum dependency versions (numpy 1.23.5, scipy 1.9.3, pint 0.22); MCP extra now requires `mcp>=1.22` (older SDKs fail to import with current pydantic).
 - CI: minimum-dependency job and lint job.
 
 ### Changed
 - Bingham-plastic regime: laminar/turbulent transition now uses the Hedstrom number and Hanks' critical Reynolds number (`critical_reynolds_bingham`), as in Applied Drilling Engineering, instead of a fixed NRe = 2100; results report `NHe` and `NRe_critical`.
-- Aquifer influx: van Everdingen-Hurst and Carter-Tracy split each history interval into sub-steps (`substeps=10`) with interpolated pressure. VEH is now within 0.6% of the converged solution (was up to 17% low at the first step with 6-month steps) and 80 times faster on long histories (vectorised superposition). Carter-Tracy no longer overshoots early (+33% before); its documented inherent accuracy is 3 to 8 percent. `substeps=1` reproduces the classic hand calculations.
+- Aquifer influx: van Everdingen-Hurst and Carter-Tracy split each history interval into sub-steps (`substeps=10`) with interpolated pressure. VEH is now within 0.6% of the converged solution (was up to 17% low at the first step with 6-month steps) and 80× faster on long histories (vectorised superposition). Carter-Tracy no longer overshoots early (+33% before); its documented inherent accuracy is 3-8%. `substeps=1` reproduces the classic hand calculations.
 - Hagedorn-Brown in deviated wells: `angle_deg` is honoured (hydrostatic term projected with sin θ, holdup and friction along the pipe); a `ValueError` is raised for horizontal or downhill flow, where Beggs-Brill applies.
 
 ## 0.3.0 (2026-12-12)
