@@ -97,7 +97,7 @@ def drive_indices(Np: float, Rp: float, Bo: float, Rs: float, Bg: float, Boi: fl
 def p_over_z_ogip(p: list[float], z: list[float], Gp: list[float]) -> dict:
     """Gas in place from the p/z plot of a volumetric gas reservoir.
 
-    p/z = pi/zi · (1 - Gp / G)  →  straight line, x-intercept = G.
+    p/z = pi/zi · (1 - Gp / G), a straight line whose x-intercept is G.
 
     Args:
         p: reservoir pressures, psia.
@@ -121,7 +121,8 @@ def campbell_plot_data(F: list[float], Et: list[float]) -> dict:
     indicates a volumetric reservoir; a rising trend indicates water influx or
     an underestimated gas cap.
 
-    Returns ``{"x_F": [...], "y_F_over_Et": [...], "trend_slope": ...}``.
+    Returns a dict with the lists ``x_F`` and ``y_F_over_Et`` and the
+    ``trend_slope`` of y against x.
     """
     F, Et = _arr(F), _arr(Et)
     m = Et > 0
@@ -143,7 +144,7 @@ def cole_plot_data(Gp: list[float], Bg: list[float], Bgi: float, Wp: list[float]
         Bw: water FVF.
 
     Returns:
-        ``{"x_Gp": [...], "y": [...], "trend_slope": ...}``
+        dict with the lists ``x_Gp`` and ``y`` and the ``trend_slope``.
     """
     Gp, Bg = _arr(Gp), _arr(Bg)
     Wp = np.zeros_like(Gp) if Wp is None else _arr(Wp)

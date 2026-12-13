@@ -37,7 +37,7 @@ def pseudo_pressure_table(p_max: float, T: float, gamma_g: float, n_points: int 
                           y_h2s: float = 0.0, y_co2: float = 0.0) -> dict:
     """Table of m(p) from 14.7 psia to ``p_max``, cumulative trapezoid.
 
-    Returns ``{"p_psia": [...], "m_psia2_cp": [...]}``.
+    Returns a dict with the lists ``p_psia`` and ``m_psia2_cp``.
     """
     ps = np.linspace(14.7, p_max, max(n_points * 5, 50))
     f = np.array([2 * x / (gas_viscosity_lge(x, T, gamma_g, z) * z)

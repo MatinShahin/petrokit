@@ -118,7 +118,7 @@ def buckley_leverett_gif():
     ax1.legend(frameon=False, loc="upper left")
 
     ax2.set_xlim(0, 1); ax2.set_ylim(0, 1)
-    ax2.set_xlabel("dimensionless distance, injector → producer"); ax2.set_ylabel("Sw")
+    ax2.set_xlabel("dimensionless distance from injector to producer"); ax2.set_ylabel("Sw")
     ax2.set_title("Saturation profile")
     ax2.axvline(1.0, color=MUTED, lw=1)
     ax2.text(0.985, 0.95, "producer", rotation=90, ha="right", va="top", color=MUTED)

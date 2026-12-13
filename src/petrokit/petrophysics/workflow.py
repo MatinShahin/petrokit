@@ -1,5 +1,5 @@
 """LAS file reading and a complete quick-look interpretation workflow:
-shale volume → porosity → water saturation → permeability → net pay.
+shale volume, porosity, water saturation, permeability and net pay.
 """
 from __future__ import annotations
 
@@ -76,10 +76,10 @@ def quicklook(depth: list[float], gr: list[float], rt: list[float], rhob: list[f
               vsh_cutoff: float = 0.4, phi_cutoff: float = 0.08, sw_cutoff: float = 0.6) -> dict:
     """Deterministic quick-look interpretation of a well log.
 
-    Steps: Vsh from GR → total porosity from density (or neutron-density
-    average when NPHI is given) → effective porosity → Sw (Archie, Simandoux
-    or Indonesia) → Timur permeability → net reservoir and net pay flags with
-    cutoffs → pay summary.
+    The workflow computes Vsh from gamma ray, total porosity from density (or
+    the neutron-density average when NPHI is given), effective porosity, Sw
+    (Archie, Simandoux or Indonesia) and Timur permeability, then flags net
+    reservoir and net pay with cutoffs and summarises the pay.
 
     Args:
         depth: depth, ft (uniform or not).

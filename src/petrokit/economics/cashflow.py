@@ -246,7 +246,7 @@ def breakeven_oil_price(oil_bbl: list[float], gas_mscf: list[float] | None = Non
         target_npv: NPV to reach, $.
         low, high: search range for the oil price, $/bbl.
         options: any other :func:`well_cashflow` arguments, as a dict
-            (e.g. ``{"capex": 9e6, "water_bbl": [...]}``).
+            for example ``{"capex": 9e6}``.
     """
     cashflow_kwargs = dict(options or {})
     cashflow_kwargs.pop("oil_price", None)
@@ -277,8 +277,9 @@ def cashflow_tornado(oil_bbl: list[float], gas_mscf: list[float] | None = None, 
         options: other :func:`well_cashflow` arguments held fixed, as a dict.
 
     Returns:
-        ``{"base_NPV", "bars": [{"variable", "NPV_low", "NPV_high", "swing"}...]}``
-        sorted by swing, largest first.
+        dict with ``base_NPV``, ``change`` and ``bars``; each bar holds
+        ``variable``, ``NPV_low``, ``NPV_high`` and ``swing``, sorted by swing,
+        largest first.
     """
     cashflow_kwargs = dict(options or {})
     variables = variables or ["oil_price", "volume", "capex", "fixed_opex_per_month", "variable_opex_per_boe"]

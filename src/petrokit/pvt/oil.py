@@ -142,7 +142,7 @@ def oil_fvf_undersaturated(p: float, pb: float, Bob: float, Rsb: float, gamma_g:
     a very low bubble point (pb below a few hundred psia) taken to high
     pressure it over-compresses the oil and Bo can fall slightly below 1.0.
     In that case pass a measured compressibility to :func:`oil_properties`
-    (``co=...``).
+    (argument ``co``).
 
     Args:
         p: pressure, psia (>= pb).

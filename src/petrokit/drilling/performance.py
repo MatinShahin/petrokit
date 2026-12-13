@@ -56,7 +56,7 @@ def bourgoyne_young_rop(a: list[float], depth: float, pore_gradient_ppg: float, 
                         threshold_wob_per_in: float = 0.0) -> float:
     """Rate of penetration, Bourgoyne & Young (1974) eight-term model, ft/h.
 
-    ln R = a1 + a2 x2 + ... + a8 x8, with
+    ln R = a1 + Σ (j = 2 to 8) aj xj, with
     x2 = 10000 - D, x3 = D^0.69 (gp - 9), x4 = D (gp - ρc),
     x5 = ln[((W/d) - (W/d)t) / (4 - (W/d)t)], x6 = ln(N/60), x7 = -h,
     x8 = jet-impact term (e.g. Fj/1000 normalised, as used to fit a1..a8).
@@ -90,7 +90,7 @@ def fit_bourgoyne_young(rop: list[float], depth: list[float], pore_gradient_ppg:
     varied parameters (30+ recommended).
 
     Returns:
-        ``{"a": [a1..a8], "r2": ...}``
+        dict with the coefficient list ``a`` (a1 to a8) and ``r2``.
     """
     X = np.array([_by_terms(*row, threshold_wob_per_in) for row in
                   zip(depth, pore_gradient_ppg, ecd_ppg, wob_per_in, rpm, tooth_wear, jet_impact_term)])

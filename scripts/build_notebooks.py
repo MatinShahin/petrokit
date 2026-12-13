@@ -3,7 +3,7 @@
     python scripts/build_notebooks.py          # write notebooks
     jupyter nbconvert --execute --inplace examples/*.ipynb
 
-The worked examples use our own input data.
+The worked examples use illustrative input data.
 """
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ def nb(cells):
 MCCAIN = [
     "md:# PVT: gas, oil and water properties\n\n"
     "Gas z-factor, gas properties and black-oil properties with `petrokit.pvt`. "
-    "Inputs are our own example data.",
+    "The input values are illustrative.",
     "import numpy as np\nimport matplotlib.pyplot as plt\nfrom petrokit import pvt, Q_",
     "md:## 1. Sweet gas at reservoir conditions\nA 0.70-gravity gas at 2,500 psia and 190 °F.",
     "props = pvt.gas_properties(p=2500, T=190, gamma_g=0.70)\nfor k, v in props.items():\n    print(f'{k:18s} {v:.5g}')",
@@ -36,7 +36,7 @@ MCCAIN = [
     "ppr = np.linspace(0.2, 10, 120)\nfig, ax = plt.subplots(figsize=(7, 4.5))\nfor tpr in (1.2, 1.5, 2.0, 3.0):\n    ax.plot(ppr, [pvt.z_factor_dak(tpr, p) for p in ppr], label=f'DAK, Tpr={tpr}')\n    ax.plot(ppr, [pvt.z_factor_hall_yarborough(tpr, p) for p in ppr], 'k:', lw=1)\nax.set_xlabel('pseudo-reduced pressure'); ax.set_ylabel('z'); ax.legend(); ax.set_title('DAK (colour) vs Hall-Yarborough (dotted)')\nplt.show()",
     "md:## 4. Black oil: properties above and below the bubble point\n35 °API oil, 0.75 gas gravity, initial GOR 650 scf/STB, 210 °F.",
     "p = np.linspace(200, 5000, 100)\nrows = [pvt.oil_properties(x, 210, 35, 0.75, 650) for x in p]\npb = rows[0]['pb_psia']\nprint(f'bubble point (Standing) = {pb:.0f} psia')\nfig, axs = plt.subplots(1, 3, figsize=(12, 3.6))\nfor ax, key, lab in zip(axs, ['Rs_scf_STB', 'Bo_rb_STB', 'mu_o_cp'], ['Rs, scf/STB', 'Bo, rb/STB', 'μo, cp']):\n    ax.plot(p, [r[key] for r in rows]); ax.axvline(pb, ls='--', c='gray'); ax.set_xlabel('p, psia'); ax.set_ylabel(lab)\nplt.tight_layout(); plt.show()",
-    "md:## 5. Standing vs Vasquez-Beggs",
+    "md:## 5. Standing compared with Vasquez-Beggs",
     "for m in ('standing', 'vasquez_beggs'):\n    r = pvt.oil_properties(2000, 210, 35, 0.75, 650, method=m)\n    print(f\"{m:14s} pb={r['pb_psia']:7.0f}  Rs={r['Rs_scf_STB']:6.1f}  Bo={r['Bo_rb_STB']:.4f}\")",
     "md:## 6. Regional correlations compared\nStanding, Vasquez-Beggs, Glaso (North Sea), Petrosky-Farshad (Gulf of Mexico), Al-Marhoun (Middle East).",
     "for m in ('standing', 'vasquez_beggs', 'glaso', 'petrosky_farshad', 'al_marhoun'):\n    pb = getattr(pvt, 'bubble_point_' + m)(650, 0.75, 35, 210)\n    bo = getattr(pvt, 'oil_fvf_' + m)(650, 0.75, 35, 210)\n    print(f'{m:17s} pb = {pb:6.0f} psia   Bob = {bo:.4f} rb/STB')",
@@ -49,7 +49,7 @@ MCCAIN = [
 AHMED = [
     "md:# Reservoir engineering\n\n"
     "Volumetrics, radial flow, IPR, transient pressure, material balance and waterflood "
-    "displacement with `petrokit.reservoir`. Inputs are our own example data.",
+    "displacement with `petrokit.reservoir`. The input values are illustrative.",
     "import numpy as np\nimport matplotlib.pyplot as plt\nfrom petrokit import reservoir as res, pvt",
     "md:## 1. Volumetric oil in place\n320 acres, 45 ft net pay, 19% porosity, 24% water saturation, Boi = 1.32 rb/STB.",
     "N = res.ooip(area=320, h=45, porosity=0.19, swi=0.24, Boi=1.32)\nprint(f'OOIP = {N/1e6:.2f} MMSTB')",
@@ -57,13 +57,13 @@ AHMED = [
     "base = dict(k=80, h=45, mu=0.9, Bo=1.32, re=1490, rw=0.354)\nfor s in (-2, 0, 5, 10):\n    q = res.radial_rate_pseudosteady(p_avg=3200, pwf=2200, skin=s, **base)\n    print(f'skin {s:>3}: q = {q:7.0f} STB/d')",
     "md:## 3. Vogel IPR from one well test\nTest: 900 STB/d at pwf = 1,600 psia; average pressure 2,800 psia (saturated).",
     "qmax = res.vogel_qmax(900, 1600, 2800)\npwf = np.linspace(0, 2800, 60)\nplt.plot([res.vogel_ipr(x, 2800, qmax) for x in pwf], pwf)\nplt.xlabel('q, STB/d'); plt.ylabel('pwf, psia'); plt.title(f'Vogel IPR, AOF = {qmax:.0f} STB/d'); plt.show()",
-    "md:## 4. Transient drawdown: Ei solution vs semilog approximation",
+    "md:## 4. Transient drawdown: Ei solution compared with the semilog approximation",
     "args = dict(pi=4200, q=500, mu=1.1, Bo=1.3, k=40, h=35, porosity=0.17, ct=14e-6)\nfor t in (0.1, 1, 10, 100):\n    print(f't={t:>6} h  Ei: {res.pressure_line_source(r=0.33, t=t, **args):7.1f}  log: {res.pwf_log_approximation(rw=0.33, t=t, **args):7.1f} psia')",
     "md:## 5. Havlena-Odeh material balance\nSynthetic production history of a solution-gas-drive reservoir, built with petrokit PVT, then solved back for N.",
     "p = np.array([3000, 2700, 2400, 2100, 1800, 1500])\nT, api, gg, rsb = 200, 33, 0.78, 560\nprops = [pvt.oil_properties(x, T, api, gg, rsb) for x in p]\nBo = np.array([x['Bo_rb_STB'] for x in props]); Rs = np.array([x['Rs_scf_STB'] for x in props])\nBg = np.array([pvt.gas_fvf(x, T, pvt.z_factor(x, T, gg), unit='bbl/scf') for x in p])\nN_true = 30e6\nRp = np.array([560, 700, 900, 1150, 1400, 1700])\nEo = (Bo - Bo[0]) + (Rs[0] - Rs) * Bg\nNp = N_true * Eo / (Bo + (Rp - Rs) * Bg)\nterms = res.havlena_odeh_terms(p, Np, Rp, Bo, Rs, Bg, Bo[0], Rs[0], Bg[0])\nfit = res.ooip_havlena_odeh(terms['F'], terms['Et'])\nprint(f\"N recovered = {fit['N_STB']/1e6:.2f} MMSTB (true 30.00), r² = {fit['r2']:.4f}\")",
     "md:## 6. Waterflood: Welge tangent and breakthrough",
     "for mu_o in (1, 3, 10, 30):\n    w = res.welge_tangent(mu_w=0.5, mu_o=mu_o, swc=0.2, sor=0.25)\n    print(f\"μo={mu_o:>3} cp  Swf={w['Swf']:.3f}  PV at breakthrough={w['PVi_bt']:.3f}  Ed={w['Ed_bt']:.3f}\")",
-    "md:## 7. Aquifer influx: van Everdingen-Hurst vs Fetkovich",
+    "md:## 7. Aquifer influx: van Everdingen-Hurst compared with Fetkovich",
     "t = [0, 182.5, 365, 547.5, 730, 912.5, 1095]\np = [3000, 2956, 2917, 2877, 2844, 2811, 2791]\naq = dict(k=200, porosity=0.2, mu_w=0.55, ct=7e-6, re=9200, h=100, theta_deg=140)\nveh = res.influx_van_everdingen_hurst(t, p, **aq)\nfet = res.influx_fetkovich(t, p, ra=46000, **aq)\nfor ti, a, b in zip(t, veh['We_rb'], fet['We_rb']):\n    print(f'{ti:7.1f} d   VEH {a/1e3:8.1f} Mbbl   Fetkovich {b/1e3:8.1f} Mbbl')",
     "md:## 8. Carter-Tracy aquifer (no superposition needed)",
     "ct = res.influx_carter_tracy(t, p, **aq)\nprint([round(x / 1e3) for x in ct['We_rb']], 'Mbbl')",
@@ -80,7 +80,7 @@ AHMED = [
 ADE = [
     "md:# Drilling engineering\n\n"
     "Hydrostatics, mud weighting, well control, hydraulics, bit hydraulics and pore/fracture "
-    "pressure with `petrokit.drilling`. Inputs are our own example data.",
+    "pressure with `petrokit.drilling`. The input values are illustrative.",
     "from petrokit import drilling as dr",
     "md:## 1. Hydrostatics and buoyancy",
     "print(f'10.5 ppg mud at 9,500 ft: {dr.hydrostatic_pressure(10.5, 9500):.0f} psi')\nprint(f'buoyancy factor in 10.5 ppg mud: {dr.buoyancy_factor(10.5):.3f}')",
@@ -94,7 +94,7 @@ ADE = [
     "dr.bit_hydraulics(420, 12, [13, 13, 13], bit_diameter_in=8.5, pump_pressure_psi=3200)",
     "md:## 5b. Optimum flow rate and nozzles (max hydraulic horsepower)\nPump limit 4,000 psi; parasitic loss measured 1,450 psi at 400 gpm.",
     "dr.optimize_bit_hydraulics(p_max=4000, q_ref=400, dp_parasitic_ref=1450, rho=12, q_min=350, q_max=600)",
-    "md:## 5c. Rheology from Fann readings: Bingham vs power law",
+    "md:## 5c. Rheology from Fann readings: Bingham compared with power law",
     "f = dr.fann_rheology(theta600=62, theta300=40)\nprint(f)\nprint('power-law annulus:', dr.power_law_annulus_loss(420, 8.5, 4.5, 12, f['n'], f['K_eqcp'], 10500)['dp_psi'])",
     "md:## 6. Pore pressure from sonic (Eaton) and fracture gradient",
     "pp = dr.eaton_pore_pressure(depth=11000, observed=118, normal=92)\nfg = dr.fracture_gradient_eaton(pp['gradient_psi_ft'], poisson=0.33, overburden_grad=0.98)\nprint(f\"pore pressure {pp['emw_ppg']:.2f} ppg, fracture gradient {fg['emw_ppg']:.2f} ppg\")",
@@ -117,7 +117,7 @@ ADE = [
 ]
 
 PRODUCTION = [
-    "md:# Production engineering\n\nMultiphase flow in tubing (Beggs-Brill), nodal analysis, chokes, liquid loading, decline curves and gas-well deliverability with `petrokit.production`. Inputs are our own example data.",
+    "md:# Production engineering\n\nMultiphase flow in tubing (Beggs-Brill), nodal analysis, chokes, liquid loading, decline curves and gas-well deliverability with `petrokit.production`. The input values are illustrative.",
     "import numpy as np\nimport matplotlib.pyplot as plt\nfrom petrokit import production as pr",
     "md:## 1. Tubing pressure traverse\n1,200 STB/d, GOR 700 scf/STB, 25% water cut, 2-7/8 in tubing (2.441 in ID), 8,500 ft, 250 psia wellhead.",
     "well = dict(p_wh=250, gor=700, api=35, gamma_g=0.75, T_wh=110, T_bh=210, depth=8500, d_in=2.441, water_cut=0.25)\nr = pr.tubing_pressure_traverse(q_oil=1200, **well)\nprint(f\"pwf = {r['pwf_psia']:.0f} psia; flow patterns: {sorted(set(r['pattern']))}\")\nplt.plot(r['p_psia'], r['depth_ft']); plt.gca().invert_yaxis(); plt.xlabel('p, psia'); plt.ylabel('depth, ft'); plt.title('Pressure traverse'); plt.show()",
@@ -139,7 +139,7 @@ PRODUCTION = [
     "pr.esp_design(q_liquid=2000, p_avg=2500, J=3.0, pump_depth=6500, perf_depth=7000, p_wh=150, fluid_sg=1.03, tubing_id_in=2.992, head_per_stage_ft=25, hp_per_stage=0.25)",
     "md:## 10. Modified hyperbolic decline for a tight well",
     "tt = np.linspace(0, 365 * 20, 400)\nplt.semilogy(tt / 365, pr.modified_hyperbolic_rate(tt, 1000, 0.01, 1.3, 0.0002), label='modified hyperbolic')\nplt.semilogy(tt / 365, pr.arps_rate(tt, 1000, 0.01, 1.3), '--', label='pure hyperbolic b=1.3')\nplt.xlabel('years'); plt.ylabel('STB/d'); plt.legend(); plt.show()\nprint('20-yr cumulative, MSTB:', round(pr.modified_hyperbolic_cumulative(7300, 1000, 0.01, 1.3, 0.0002) / 1e3))",
-    "md:## 11. Hagedorn-Brown vs Beggs-Brill",
+    "md:## 11. Hagedorn-Brown compared with Beggs-Brill",
     "for q in (300, 1200, 3000):\n    bb = pr.tubing_pressure_traverse(q_oil=q, **well)['pwf_psia']\n    hb = pr.tubing_pressure_traverse(q_oil=q, method='hagedorn_brown', **well)['pwf_psia']\n    print(f'{q:5d} STB/d   Beggs-Brill {bb:6.0f} psia   Hagedorn-Brown {hb:6.0f} psia')",
     "md:## 12. Unloading-valve spacing for the gas-lift design",
     "v = pr.gas_lift_valve_spacing(p_kickoff_surface=1100, p_wh=150, kill_fluid_gradient=0.465, unloading_gradient=0.12, injection_depth=g['injection_depth_ft'])\nfor i, (z, pc, pt) in enumerate(zip(v['valve_depths_ft'], v['casing_pressures_psia'], v['tubing_pressures_psia']), 1):\n    print(f'valve {i}: {z:6.0f} ft   casing {pc:6.0f} psia   tubing {pt:6.0f} psia')",
@@ -148,7 +148,7 @@ PRODUCTION = [
 ]
 
 WELL_TEST = [
-    "md:# Pressure-transient analysis\n\nA synthetic drawdown followed by a buildup, generated with superposition, then analysed with semilog, Horner and derivative methods using `petrokit.well_test`. Because we built the data, we know the right answer: k = 35 md, skin = 4.",
+    "md:# Pressure-transient analysis\n\nA synthetic drawdown followed by a buildup, generated with superposition, then analysed with semilog, Horner and derivative methods using `petrokit.well_test`. The data were generated with k = 35 md and skin = 4, so the results can be checked against these values.",
     "import numpy as np\nimport matplotlib.pyplot as plt\nfrom petrokit import well_test as wt",
     "res = dict(mu=0.8, Bo=1.25, k=35.0, h=40.0, porosity=0.16, ct=12e-6, rw=0.35)\npi, q, tp, skin = 4500.0, 600.0, 500.0, 4.0\ndt = np.geomspace(0.01, 200, 70)\npwf_shut = wt.superposition_pwf(tp, [q], [0], pi=pi, skin=skin, **res)\nrng = np.random.default_rng(3)\npws = np.array([wt.superposition_pwf(tp + x, [q, 0], [0, tp], pi=pi, skin=skin, **res) for x in dt]) + rng.normal(0, 0.3, dt.size)",
     "md:## Horner analysis (automatic radial-flow window)",
@@ -174,7 +174,7 @@ PETRO = [
     "md:## Full quick-look with three saturation models",
     "for m in ('archie', 'simandoux', 'indonesia'):\n    s = pp.quicklook(c['DEPT'], c['GR'], c['RT'], c['RHOB'], c['NPHI'], rw=0.05, sw_method=m)['summary']\n    print(f\"{m:10s} net pay {s['net_pay_ft']:5.1f} ft  phi {s['phi_avg_pay']:.3f}  Sw {s['sw_avg_pay']:.3f}  HCPV {s['hcpv_ft']:.2f} ft\")",
     "r = pp.quicklook(c['DEPT'], c['GR'], c['RT'], c['RHOB'], c['NPHI'], rw=0.05)\nfig, axs = plt.subplots(1, 3, figsize=(8, 6), sharey=True)\naxs[0].plot(c['GR'], z, 'g', lw=0.7); axs[0].set_xlabel('GR')\naxs[1].plot(r['phie'], z, lw=0.7); axs[1].set_xlabel('φe')\naxs[2].plot(r['sw'], z, lw=0.7); axs[2].fill_betweenx(z, 0, 1, where=r['net_pay'], alpha=0.3, color='orange'); axs[2].set_xlabel('Sw')\naxs[0].invert_yaxis(); plt.show()",
-    "md:## Pickett regression: m and Rw\nPickett needs a water zone with a spread of porosity; the synthetic sand above has nearly constant porosity, so we use a separate synthetic water-bearing interval (Rw = 0.045, m = 2.15).",
+    "md:## Pickett regression: m and Rw\nPickett needs a water zone with a spread of porosity; the synthetic sand above has nearly constant porosity, so a separate synthetic water-bearing interval is used (Rw = 0.045, m = 2.15).",
     "phi_w = np.random.default_rng(5).uniform(0.08, 0.30, 40)\nrt_w = 0.045 / phi_w**2.15 * np.exp(np.random.default_rng(6).normal(0, 0.05, 40))\nprint(pp.pickett_fit(rt_w, phi_w))",
     "md:## Waxman-Smits (clay-bound conductivity)",
     "B = pp.juhasz_b(temp_c=85, rw=0.05)\nfor qv in (0.0, 0.1, 0.3):\n    print(f'Qv={qv}: Sw = {pp.waxman_smits_sw(rt=20, phi=0.2, rw=0.05, qv=qv, B=B):.3f}')",
@@ -183,7 +183,7 @@ PETRO = [
 ]
 
 RTA_ECON = [
-    "md:# Rate transient analysis and well economics\n\nA boundary-dominated oil well produced at declining flowing pressure, analysed with `petrokit.rta`; then a monthly cash-flow model, breakeven price and tornado with `petrokit.economics`. The production data are synthetic, built with OOIP = 2.0 MMSTB, so we know the right answer.",
+    "md:# Rate transient analysis and well economics\n\nA boundary-dominated oil well produced at declining flowing pressure, analysed with `petrokit.rta`; then a monthly cash-flow model, breakeven price and tornado with `petrokit.economics`. The production data are synthetic and were generated with OOIP = 2.0 MMSTB, which the analysis should recover.",
     "import numpy as np\nimport matplotlib.pyplot as plt\nfrom petrokit import rta, economics as ec",
     "N, ct, b, pi = 2e6, 1.5e-5, 1.0, 4000.0\nt = np.linspace(0, 1000, 201)\npwf = 1500 + 300 * np.exp(-t / 300)\nq = np.zeros_like(t); Np = np.zeros_like(t)\nq[0] = (pi - pwf[0]) / b\nfor i in range(1, len(t)):\n    dt = t[i] - t[i - 1]\n    q[i] = (pi - (Np[i - 1] + 0.5 * q[i - 1] * dt) / (N * ct) - pwf[i]) / (b + 0.5 * dt / (N * ct))\n    Np[i] = Np[i - 1] + 0.5 * (q[i - 1] + q[i]) * dt\nrng = np.random.default_rng(2)\nq_obs = q[1:] * np.exp(rng.normal(0, 0.01, t.size - 1))\nt, pwf, Np = t[1:], pwf[1:], rta.cumulative_production(np.r_[0, t[1:]], np.r_[q[0], q_obs])[1:]",
     "md:## Flowing material balance: oil in place without shutting the well in",

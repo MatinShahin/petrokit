@@ -201,8 +201,8 @@ def gas_lift_valve_spacing(p_kickoff_surface: float, p_wh: float, kill_fluid_gra
         max_valves: limit on the number of valves.
 
     Returns:
-        ``{"valve_depths_ft": [...], "casing_pressures_psia": [...],
-        "tubing_pressures_psia": [...], "reaches_injection_depth": bool}``
+        dict with the lists ``valve_depths_ft``, ``casing_pressures_psia`` and
+        ``tubing_pressures_psia``, and the flag ``reaches_injection_depth``.
     """
     depths, pcs, pts = [], [], []
     pc_surf = p_kickoff_surface - safety_dp

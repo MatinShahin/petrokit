@@ -1,22 +1,22 @@
 """Unit handling.
 
-Every petrokit function works in **oilfield units** (psia, °F, ft, md, cp, bbl,
-STB, scf, ppg, gpm, ...) and accepts plain floats. Each argument's unit is
+Every petrokit function works in oilfield units (psia, °F, ft, md, cp, bbl,
+STB, scf, ppg, gpm and so on) and accepts plain floats. Each argument's unit is
 stated in the docstring.
 
-If you would rather not convert by hand, pass a :mod:`pint` quantity instead of
-a float: functions decorated with :func:`field_units` convert it to the expected
-oilfield unit automatically, and raise ``DimensionalityError`` if the dimension
-is wrong (for example a length passed as a pressure).
+A :mod:`pint` quantity may be passed instead of a float. Functions decorated
+with :func:`field_units` convert it to the expected oilfield unit and raise
+``DimensionalityError`` when the dimension is wrong (for example, a length
+passed as a pressure).
 
 >>> from petrokit import Q_
 >>> from petrokit.drilling import hydrostatic_pressure
 >>> hydrostatic_pressure(Q_(1.44, "g/cm**3"), Q_(3000, "m"))   # doctest: +ELLIPSIS
 6150.6...
 
-Results are always returned as plain floats (or dicts of floats) in oilfield
-units, so they are easy to print, tabulate and serialise (e.g. through the MCP
-server).
+Results are returned as plain floats, or dicts of floats, in oilfield units.
+They can therefore be printed, tabulated and serialised directly, including
+through the MCP server.
 """
 from __future__ import annotations
 
@@ -38,7 +38,7 @@ try:
     ureg.define("gpm = gallon / minute")
     ureg.define("BPD = barrel / day")
     Q_ = ureg.Quantity
-except ImportError:  # pragma: no cover - pint is a hard dependency, but stay importable
+except ImportError:  # pragma: no cover (pint is a required dependency; keep the module importable)
     pint = None
     ureg = None
     Q_ = None
@@ -80,4 +80,4 @@ def field_units(**units: str):
 
 # Common conversions used across the package
 R_FIELD = 10.7316  # psia ft3 / (lbmol °R)
-DEG_R = 459.67  # °F -> °R offset
+DEG_R = 459.67  # offset from °F to °R

@@ -145,7 +145,7 @@ def pwd_model(tD: float, CD: float = 0.0, skin: float = 0.0, model: str = "infin
     p̄wD = (s p̄D + S) / (s [1 + CD s (s p̄D + S)])
 
     Negative skin uses the effective-wellbore-radius form rwa = rw e^(-S)
-    (tD → tD e^(2S), CD → CD e^(2S), reD → reD e^(S), λ → λ e^(-2S), S → 0), which
+    (tD is replaced by tD e^(2S), CD by CD e^(2S), reD by reD e^(S), λ by λ e^(-2S) and S by 0), which
     gives the same late-time answer and keeps early-time pressures physical.
     """
     if tD <= 0:

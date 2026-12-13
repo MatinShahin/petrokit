@@ -9,7 +9,7 @@ def dykstra_parsons_coefficient(permeabilities: list[float]) -> float:
     """Dykstra-Parsons permeability variation V = (k50 - k84.1) / k50.
 
     Computed from the log-normal fit of the samples: V = 1 - exp(-σ_ln k).
-    V = 0 is homogeneous; V → 1 is extremely heterogeneous.
+    V = 0 is homogeneous; values approaching 1 are extremely heterogeneous.
 
     Args:
         permeabilities: core or layer permeabilities, md (positive).

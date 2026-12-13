@@ -88,7 +88,8 @@ def influx_van_everdingen_hurst(times_days: list[float], pressures: list[float],
             classic hand calculation (coarse, up to ~20% low at the first step).
 
     Returns:
-        ``{"t_days": [...], "We_rb": [...], "U_bbl_psi": U}`` at the input times.
+        dict with the lists ``t_days`` and ``We_rb`` at the input times, and
+        the aquifer constant ``U_bbl_psi``.
     """
     t0 = np.asarray(times_days, float)
     t, p, keep = _refine_history(times_days, pressures, substeps)

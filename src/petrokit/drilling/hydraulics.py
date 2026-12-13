@@ -177,7 +177,7 @@ def ecd(rho: float, annular_loss: float, depth: float) -> float:
 def nozzle_area(nozzles_32nds: list[float]) -> float:
     """Total flow area of bit nozzles given in 32nds of an inch, in².
 
-    Example: three 12/32 nozzles → ``nozzle_area([12, 12, 12])``.
+    Example: three 12/32 in nozzles are ``nozzle_area([12, 12, 12])``.
     """
     return sum(math.pi / 4.0 * (n / 32.0) ** 2 for n in nozzles_32nds)
 

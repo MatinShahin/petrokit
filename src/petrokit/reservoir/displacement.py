@@ -74,7 +74,7 @@ def buckley_leverett_profile(pv_injected: float, mu_w: float, mu_o: float, swc: 
     x_D(Sw) = PVi · dfw/dSw, valid for Sw >= Swf; ahead of the front Sw = Swc.
 
     Returns:
-        ``{"xD": [...], "Sw": [...], "front_xD": ...}``
+        dict with the lists ``xD`` and ``Sw`` and the front position ``front_xD``.
     """
     w = welge_tangent(mu_w, mu_o, swc, sor, krw_max, kro_max, nw, no)
     sw = np.linspace(1.0 - sor, w["Swf"], n)

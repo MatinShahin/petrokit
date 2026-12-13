@@ -30,7 +30,7 @@ def pseudocritical_sutton(gamma_g: float) -> dict:
         gamma_g: gas specific gravity (air = 1).
 
     Returns:
-        ``{"Tpc_R": ..., "Ppc_psia": ...}``
+        dict with ``Tpc_R`` (°R) and ``Ppc_psia`` (psia).
     """
     _check_positive(gamma_g=gamma_g)
     tpc = 169.2 + 349.5 * gamma_g - 74.0 * gamma_g**2
@@ -47,7 +47,7 @@ def pseudocritical_standing(gamma_g: float, condensate: bool = False) -> dict:
             natural-gas (dry gas) curve.
 
     Returns:
-        ``{"Tpc_R": ..., "Ppc_psia": ...}``
+        dict with ``Tpc_R`` (°R) and ``Ppc_psia`` (psia).
     """
     _check_positive(gamma_g=gamma_g)
     if condensate:
@@ -118,7 +118,7 @@ def z_factor_dak(Tpr: float, Ppr: float) -> float:
             + A10 * (1.0 + A11 * rho**2) * (rho**2 / t**3) * math.exp(-A11 * rho**2)
         )
 
-    # rho_r = 0.27 Ppr / (z Tpr)  ->  residual in rho_r
+    # Solve for the reduced density rho_r = 0.27 Ppr / (z Tpr).
     def f(rho):
         return z_of_rho(rho) * rho - 0.27 * Ppr / t
 

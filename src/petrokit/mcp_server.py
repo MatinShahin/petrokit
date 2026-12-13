@@ -58,7 +58,7 @@ def tool_description(tool_name: str, fn) -> str:
 
 
 def _clean(value):
-    """Make results JSON-safe: numpy scalars/arrays -> Python, NaN -> None."""
+    """Make results JSON-safe: convert numpy scalars and arrays to Python types and NaN to None."""
     try:
         import numpy as np
 
@@ -111,7 +111,7 @@ def build_server():
     return server
 
 
-def main():  # pragma: no cover - entry point
+def main():  # pragma: no cover (entry point)
     build_server().run()
 
 

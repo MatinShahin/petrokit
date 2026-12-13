@@ -3,14 +3,14 @@
 ## MCP server
 
 ```bash
-pip install "petrokit[mcp] @ git+https://github.com/matinshahin/petrokit"
+pip install "petrokit[mcp]"
 claude mcp add petrokit -- petrokit-mcp      # Claude Code
 ```
 
-Claude Desktop: add `{"mcpServers": {"petrokit": {"command": "petrokit-mcp"}}}` to `claude_desktop_config.json`.
+For Claude Desktop, add `{"mcpServers": {"petrokit": {"command": "petrokit-mcp"}}}` to `claude_desktop_config.json`.
 
-Every public function becomes a tool named `<module>_<function>`; its description is the docstring, including units.
+Each public function is served as a tool named `<module>_<function>`. The tool description is the function docstring, including the unit of every argument.
 
 ## Claude skill
 
-The folder `skills/petrokit` holds a `SKILL.md` that tells Claude when to use petrokit, which default methods to pick, and how to present a worked solution.
+The folder `skills/petrokit` holds a `SKILL.md` that tells Claude when to use petrokit, which methods to use by default and how to present a worked solution.

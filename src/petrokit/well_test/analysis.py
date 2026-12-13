@@ -142,7 +142,7 @@ def bourdet_derivative(t: list[float], dp: list[float], L: float = 0.1) -> dict:
         L: smoothing window in log10-cycles (0 = three-point).
 
     Returns:
-        ``{"t": [...], "dp": [...], "derivative": [...]}`` (NaN where the
+        dict with the lists ``t``, ``dp`` and ``derivative`` (NaN where the
         window cannot be filled).
     """
     t, dp = _arr(t), _arr(dp)

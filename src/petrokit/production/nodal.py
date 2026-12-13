@@ -82,7 +82,7 @@ def nodal_analysis(p_avg: float, J: float, p_wh: float, gor: float, api: float, 
 
 
 def ipr_curve(p_avg: float, J: float, pb: float | None = None, n_points: int = 30) -> dict:
-    """Composite IPR curve, for plotting. Returns ``{"pwf": [...], "q": [...]}``."""
+    """Composite IPR curve for plotting. Returns a dict with the lists ``pwf`` and ``q``."""
     pbe = p_avg if pb is None or pb >= p_avg else pb
     pwf = np.linspace(p_avg, 0.0, n_points)
     return {"pwf": pwf.tolist(), "q": [composite_ipr(x, p_avg, pbe, J) if pbe < p_avg else

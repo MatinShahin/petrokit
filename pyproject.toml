@@ -5,7 +5,7 @@ build-backend = "hatchling.build"
 [project]
 name = "petrokit"
 version = "0.5.0"
-description = "Petroleum engineering toolkit: PVT, reservoir, production, drilling, well testing, rate transient analysis, petrophysics and economics. Unit-safe, tested, with an MCP server and a Claude skill."
+description = "Petroleum engineering calculations for PVT, reservoir, production, drilling, well testing, rate transient analysis, petrophysics and economics, with unit checking, an MCP server and a Claude skill."
 readme = "README.md"
 license = { text = "MIT" }
 authors = [{ name = "Matin Shahin" }]

@@ -26,7 +26,10 @@ def index_markdown() -> str:
             if not inspect.isfunction(fn):
                 continue
             sig = ", ".join(inspect.signature(fn).parameters)
-            first = (inspect.getdoc(fn) or "").splitlines()[0]
+            doc = (inspect.getdoc(fn) or "").split("\n\n")[0]
+            first = " ".join(doc.split())
+            if not first.endswith((".", ")")):
+                first += "."
             lines.append(f"- `{name}({sig})`: {first}")
     return "\n".join(lines) + "\n"
 
